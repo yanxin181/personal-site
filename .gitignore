@@ -1,0 +1,55 @@
+# Dependencies and package-manager caches
+node_modules/
+.npm-cache/
+.npm/
+.pnpm-store/
+.yarn/cache/
+
+# Generated builds, TypeScript caches, and test output
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+.cache/
+coverage/
+playwright-report/
+test-results/
+/output/
+
+# Local environment files; keep reusable examples eligible for version control
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
+*.local
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# Local editor, operating-system, and assistant metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+/.codex/
+/.agents/
+/AGENTS.md
+
+# Keep the README local until it is ready to publish
+/README.md
+
+# Unused arcade texture drafts; the app uses arcade-game-v5.png
+/public/textures/arcade-game-v2.png
+/public/textures/arcade-game-v3.png
+/public/textures/arcade-game-v4.png
+/public/textures/arcade-tornado.png
