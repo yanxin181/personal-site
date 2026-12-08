@@ -27,3 +27,70 @@
 .arcade-transition p{margin:18px 0 12px;font-size:17px;letter-spacing:.12em}
 .arcade-transition small{font-size:11px;color:#b4a0bc;letter-spacing:.06em}
 .arcade-transition-cancel{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 18px;border:1px solid #c5a8c533;border-radius:24px;background:transparent;color:#cbb6d0;font-size:12px}
+
+/* Outbound destinations use quiet text navigation; scene controls occupy a
+   separate lower-right dock so they never compete with portfolio navigation. */
+.topbar{z-index:2;align-items:center}
+.primary-nav{display:flex;align-items:center;gap:26px;pointer-events:auto}
+.primary-nav a,.primary-nav button{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px 4px;border:0;background:transparent;color:#f3eaf7;text-decoration:none;font-size:14px;letter-spacing:.04em;line-height:1.5;touch-action:manipulation}
+.primary-nav a:after{position:absolute;content:"";height:1px;left:4px;right:4px;bottom:4px;background:#edcf91;opacity:0;transform:scaleX(.4);transition:opacity .18s,transform .18s}
+.primary-nav a:hover:after,.primary-nav a:focus-visible:after{opacity:1;transform:scaleX(1)}
+.primary-nav a:focus-visible{outline:2px solid #f6b9d0;outline-offset:5px;border-radius:3px}
+.primary-nav button:disabled{color:#bcaec9;opacity:.65;cursor:default}
+.scene-tools{position:absolute;z-index:2;right:32px;bottom:calc(32px + env(safe-area-inset-bottom,0px));width:264px;padding:13px 14px 14px;border:1px solid #ebd3e526;border-radius:20px;background:#231b35ba;backdrop-filter:blur(18px);box-shadow:0 12px 32px #160c2626;opacity:var(--arcade-ui-opacity,1)}
+.scene-tools-heading{padding:0 3px;margin-bottom:10px;color:#c5b6d1;font-size:11px;line-height:1.4;letter-spacing:.14em}
+.scene-tools .camera-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:none}
+.scene-tools .camera-controls button{min-height:44px;padding:10px 11px;font-size:13px;white-space:nowrap}
+.scene-tools .music-button{justify-self:end}
+.scene-caption{right:44px;bottom:216px}
+.station-app[data-arcade-transition] .scene-tools{pointer-events:none}
+@media(max-width:1100px) and (min-width:761px){.scene-guide{left:28px;transform:none;padding:15px 20px;max-width:calc(100% - 340px);white-space:normal}.guide-help{font-size:11px;flex-wrap:wrap}.scene-tools{right:24px}}
+/* Keep the phone dock above the gesture area and the compact guide above it;
+   neither layer overlaps the other or reduces the 44px music touch target. */
+@media(max-width:760px){.topbar{flex-wrap:wrap;gap:10px 18px;padding:20px}.primary-nav{gap:18px;margin-left:auto}.primary-nav a,.primary-nav button{font-size:13px}.scene-tools{left:20px;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:auto;padding:10px 12px}.scene-tools-heading{margin-bottom:7px;font-size:10px}.scene-tools .camera-controls{display:flex;flex-wrap:nowrap;justify-content:stretch;gap:8px}.scene-tools .camera-controls button{flex:1;padding:10px;font-size:12px}.scene-tools .camera-controls .music-button{flex:0 0 44px;width:44px}.scene-guide{bottom:calc(122px + env(safe-area-inset-bottom,0px));width:calc(100% - 40px);max-width:390px;padding:10px 14px}.scene-guide .guide-label,.scene-guide .guide-help{display:none}.scene-guide .guide-status{font-size:13px;line-height:1.6;margin:0}}
+@media(prefers-reduced-motion:reduce){.primary-nav a:after{transition:none}}
+
+/* Separate upper-left and long lower-right ornaments frame the whole group.
+   Intrinsic width accommodates later entries while the corner art stays fixed. */
+.topbar{align-items:flex-start}
+.primary-nav{position:relative;isolation:isolate;flex:0 1 auto;flex-wrap:wrap;width:max-content;min-width:430px;min-height:102px;max-width:calc(100vw - 84px);justify-content:space-between;gap:22px;padding:20px 42px 38px 54px;margin-top:-20px}
+.primary-nav a,.primary-nav button{min-width:78px;font-size:15px;letter-spacing:.045em;text-shadow:0 2px 8px #23162f55}
+.primary-nav a:first-of-type{color:#fff0e3}
+@media(max-width:760px){.primary-nav{flex-basis:100%;width:100%;min-width:0;min-height:88px;max-width:none;gap:8px 12px;padding:16px 28px 28px 40px;margin-top:0}.primary-nav a,.primary-nav button{min-width:60px;font-size:13px}.topbar{gap:10px 18px}}
+
+/* A feathered local tint separates the navigation from the scenery without
+   introducing a bordered panel. It fades with the existing topbar transition. */
+.primary-nav:before{content:"";position:absolute;inset:-8px -10px -8px -12px;z-index:-2;pointer-events:none;border-radius:40%;background:radial-gradient(ellipse at 52% 50%,#1e162f7a 0%,#2219355c 42%,#251d3a1a 69%,transparent 85%);filter:blur(10px)}
+/* Keep the original PNGs intact; this reversible presentation filter brings
+   the pale watercolor closer to the surrounding dusk palette. */
+.primary-nav .navigation-ornament img{opacity:.84;filter:saturate(.78) brightness(.93)}
+
+/* The group-wide haze experiment above is retired. Keep the corners as loose
+   floral accents, with no continuous panel or strongly outlined bracket. */
+.primary-nav:before{display:none}
+.primary-nav a,.primary-nav button{font-weight:500;text-shadow:0 1px 3px #1b122f99,0 0 12px #21163245}
+/* Feather the upper twig's long ends while keeping its blossom legible. */
+.primary-nav .navigation-ornament-upper{mask-image:radial-gradient(ellipse 80% 85% at 22% 22%,#000 0%,#000 44%,#0009 68%,transparent 100%)}
+/* The two radial masks retain the lower blossoms. A faint linear layer leaves
+   only a trace of the long connecting stem and softens the upright corner. */
+.primary-nav .navigation-ornament-lower{mask-image:radial-gradient(ellipse 18% 48% at 90% 75%,#000 0%,#000 64%,transparent 100%),radial-gradient(ellipse 8% 18% at 13% 86%,#000 0%,#000 60%,transparent 100%),linear-gradient(90deg,transparent 0%,#00000019 14%,#00000033 40%,#00000047 75%,#00000066 90%,transparent 100%)}
+
+/* The watercolor rules above remain as history; the live interface now uses
+   compact line ornaments, short lower accents and tighter text spacing. */
+.primary-nav{min-width:350px;min-height:74px;gap:18px;padding:11px 28px 19px 32px;margin-top:-10px}
+@media(max-width:760px){.primary-nav{min-width:0;min-height:72px;gap:8px 12px;padding:11px 24px 17px 32px;margin-top:0}}
+
+/* Retired petal-cluster trial; keep its design note while restoring the
+   approved thin underline until a new single-petal preview is selected. */
+/* Reuse the small cream petal language for interactive emphasis. The motif
+   occupies no layout space and never receives pointer events. */
+
+/* Approved replacement: a short gold curve, two petals and a small half-open
+   blossom. The -6px bottom matches the preview raised by 4px; absolute
+   positioning preserves the link layout and its full pointer target. */
+.primary-nav a:after{width:78px;height:24px;left:50%;right:auto;margin-left:-39px;bottom:-6px;background:transparent url('/icons/navigation-hover-half-open.svg') center/contain no-repeat;pointer-events:none;transform:none;transition:opacity .18s}
+.primary-nav a:hover:after,.primary-nav a:focus-visible:after{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.primary-nav a:after{transition:none}}
+
+/* Match the floral accent only while the destination is highlighted. */
+.primary-nav a:hover,.primary-nav a:focus-visible{color:#f4d893}

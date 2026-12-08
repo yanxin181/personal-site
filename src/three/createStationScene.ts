@@ -24,11 +24,12 @@ import { replaceArcadeScreen } from './arcadeScreen'
 import { enrichSakuraCanopies } from './sakuraCanopy'
 import { createStationWind } from './stationWind'
 import { createArcadeTransition, type ArcadeTransitionState } from './arcadeTransition'
+import { siteLinks } from '../data/siteLinks'
 
-const ARCADE_TRIAL_URL = 'https://magic-castle-h5.yanxin1813.workers.dev/'
+const ARCADE_TRIAL_URL = siteLinks.game
 
 export interface SceneStatus { ready: boolean; state: CharacterState; message: string }
-export interface StationScene { dispose(): void; overview(): void; follow(): void; greet(): void; cancelArcadeTransition(): void }
+export interface StationScene { dispose(): void; overview(): void; follow(): void; greet(): void; cancelArcadeTransition(): void; setNavigationLocked(locked: boolean): void }
 export interface SceneDebug {
   snapshot(): { position: number[]; state: string; speed: number; path: number[][]; walkWeight: number; triangles: number; following: boolean; nominalSpeed: number; walkRate: number; idleWeight: number; waveWeight: number; walkDuration: number; cycleDistance: number; walkPhase: number; forward: number[]; interaction: string | null }
   interactions(): { id: string; label: string; destination: number[]; surfaceCenter: number[]; front: number[] }[]
@@ -69,6 +70,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   let actor: CharacterController | undefined, navigation: PlatformNavigation | undefined
   let interactions: StationInteractions | undefined, selectedInteraction: StationInteraction | undefined
   let pendingArcadeLaunch = false
+  let navigationLocked = false, navigationControlsEnabled = true
   let arcadeTransition: ReturnType<typeof createArcadeTransition> | undefined
   let launchView: { following: boolean; overviewFraming: boolean; cameraTween: boolean } | undefined
   let dusk: ReturnType<typeof createStationDusk> | undefined
@@ -141,16 +143,16 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     messageTimer = setTimeout(() => report(), 2200)
   }
   function overview() {
-    if (arcadeTransition?.active) return
+    if (navigationLocked || arcadeTransition?.active) return
     following = false; overviewFraming = true; goalTarget.copy(overviewTarget); goalOffset.copy(overviewOffset); goalZoom = overviewZoom(); cameraTween = true
   }
   function follow() {
-    if (arcadeTransition?.active) return
+    if (navigationLocked || arcadeTransition?.active) return
     if (!actor) return
     following = true; overviewFraming = false; goalOffset.copy(followOffset); goalZoom = 2.1; cameraTween = true
   }
   function greet() {
-    if (arcadeTransition?.active) return
+    if (navigationLocked || arcadeTransition?.active) return
     if (!actor) return
     pendingArcadeLaunch = false
     selectedInteraction = undefined; interactions?.setActive()
@@ -162,7 +164,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     actor.greet(facing); marker.visible = false; dots.count = 0; report(actor.state)
   }
   function approach(point: StationInteraction) {
-    if (arcadeTransition?.active) return
+    if (navigationLocked || arcadeTransition?.active) return
     if (!actor?.moveTo(point.destination, point.facing)) { feedback('暂时走不到这里，试试其他接触点'); return }
     pendingArcadeLaunch = point.id === 'arcade'
     selectedInteraction = point; interactions?.setActive(point.id)
@@ -185,7 +187,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     dots.count = count; dots.instanceMatrix.needsUpdate = true
   }
   function clickGround(x: number, y: number) {
-    if (arcadeTransition?.active) return
+    if (navigationLocked || arcadeTransition?.active) return
     if (!actor || !navigation) return
     camera.updateMatrixWorld(true)
     const rect = renderer.domElement.getBoundingClientRect()
@@ -204,7 +206,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     clearTimeout(messageTimer); updatePath(); report('turning')
   }
   function onPointerDown(event: PointerEvent) {
-    if (arcadeTransition?.active) return
+    if (navigationLocked || arcadeTransition?.active) return
     if (event.button === 0) pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId }
   }
   function onPointerUp(event: PointerEvent) {
@@ -214,7 +216,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   }
   function cancelPointer() { pointerStart = undefined }
   function onPointerMove(event: PointerEvent) {
-    if (arcadeTransition?.active) return
+    if (navigationLocked || arcadeTransition?.active) return
     // OrbitControls also starts on a simple click. Keep following the actor until
     // the pointer actually drags, so selecting a new destination preserves follow.
     if (pointerStart && Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 5) {
@@ -232,7 +234,18 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   }
   function onPointerLeave() { interactions?.setHovered(); renderer.domElement.style.cursor = '' }
   function onOrbitStart() { cameraTween = false }
-  function onWheel() { if (arcadeTransition?.active) return; following = false; cameraTween = false; overviewFraming = false }
+  function onWheel() { if (navigationLocked || arcadeTransition?.active) return; following = false; cameraTween = false; overviewFraming = false }
+  function setNavigationLocked(locked: boolean) {
+    if (navigationLocked === locked) return
+    navigationLocked = locked; pointerStart = undefined
+    if (locked) {
+      navigationControlsEnabled = controls.enabled; controls.enabled = false
+      // A header destination supersedes any pending arcade launch. Keep the
+      // current pose/path frozen so cancel can resume without a stale redirect.
+      pendingArcadeLaunch = false; selectedInteraction = undefined; interactions?.setActive()
+      interactions?.setHovered(); marker.visible = false; dots.count = 0
+    } else controls.enabled = navigationControlsEnabled
+  }
   function cancelArcadeTransition() {
     if (!arcadeTransition?.active) return
     arcadeTransition.cancel(); pendingArcadeLaunch = false
@@ -345,14 +358,14 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     const dt = lastTime ? Math.min((time - lastTime) / 1000, .15) : 0; lastTime = time
     // A 50 ms cap made walking slower on browsers rendering below 20 fps.
     // Catch up in small collision-checked steps while limiting long tab resumes.
-    let remaining = document.hidden ? 0 : dt
+    let remaining = document.hidden || navigationLocked ? 0 : dt
     while (remaining > 0) {
       const step = Math.min(remaining, 1 / 60)
       actor!.update(step); remaining -= step
     }
     // Wait for both arrival and the final turn. A canceled or obstructed path
     // must never launch the game; consume the intent before navigating once.
-    if (pendingArcadeLaunch && selectedInteraction?.id === 'arcade' && actor!.state === 'idle'
+    if (!navigationLocked && pendingArcadeLaunch && selectedInteraction?.id === 'arcade' && actor!.state === 'idle'
       && actor!.root.position.distanceTo(selectedInteraction.destination) < .03
       && actor!.actions.Walk.getEffectiveWeight() < .05) {
       pendingArcadeLaunch = false
@@ -361,11 +374,11 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
       clearTimeout(messageTimer); pointerStart = undefined; interactions?.setHovered()
       arcadeTransition!.start(selectedInteraction.surfaceCenter)
     }
-    const launchNow = !document.hidden && (arcadeTransition?.update(dt) ?? false)
+    const launchNow = !navigationLocked && !document.hidden && (arcadeTransition?.update(dt) ?? false)
     if (actor!.state !== lastState) { lastState = actor!.state; report() }
-    updatePath()
+    if (!navigationLocked) updatePath()
     if (following) goalTarget.copy(actor!.root.position).add(new Vector3(0, .7, 0))
-    if (cameraTween || following) {
+    if (!navigationLocked && (cameraTween || following)) {
       const alpha = 1 - Math.exp(-dt * 4)
       controls.target.lerp(goalTarget, alpha)
       camera.position.lerp(goalTarget.clone().add(goalOffset), alpha)
@@ -375,7 +388,8 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
       if (!following && camera.position.distanceTo(goalTarget.clone().add(goalOffset)) < .005
         && controls.target.distanceTo(goalTarget) < .005 && Math.abs(camera.zoom - goalZoom) < .001) cameraTween = false
     }
-    controls.update(); interactions?.update(camera, host.clientWidth, host.clientHeight, actor!.root.position, dt)
+    if (!navigationLocked) controls.update()
+    interactions?.update(camera, host.clientWidth, host.clientHeight, actor!.root.position, dt)
     atmosphere.update(document.hidden ? 0 : dt)
     const air = atmosphere.inspect(); wind?.update(air.elapsed, air.reducedMotion)
     foreground.update(camera); renderFrame(dt)
@@ -440,5 +454,5 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
       },
     }
   }
-  return { dispose, overview, follow, greet, cancelArcadeTransition }
+  return { dispose, overview, follow, greet, cancelArcadeTransition, setNavigationLocked }
 }
