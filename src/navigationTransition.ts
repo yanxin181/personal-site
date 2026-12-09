@@ -1,4 +1,5 @@
 import { idleArcadeTransition, type ArcadeTransitionState } from './three/arcadeTransition'
+import { isExternalDestination, openExternalDestination } from './externalNavigation'
 
 export interface NavigationTransitionState extends ArcadeTransitionState { message: string }
 export const idleNavigationTransition = (): NavigationTransitionState => ({ ...idleArcadeTransition(), message: '' })
@@ -51,11 +52,13 @@ export function createNavigationTransition(onChange: (state: NavigationTransitio
   return {
     get active() { return state.active },
     start(url: string, message: string) {
-      if (disposed || state.active) return
+      if (disposed || state.active) return false
+      if (isExternalDestination(url)) return openExternalDestination(url, message)
       sourceFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
       destination = url; reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       state = { ...idleNavigationTransition(), active: true, phase: 'fading', message }
       publish(); frame = requestAnimationFrame(animate)
+      return true
     },
     cancel,
     dispose() {

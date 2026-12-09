@@ -46,8 +46,9 @@ Desktop.ini
 /AGENTS.md
 
 # Keep the README local until it is ready to publish
-/README.md
-
+/docs/README_agent.md
+/docs/README.md
+README.md
 # Unused arcade texture drafts; the app uses arcade-game-v5.png
 /public/textures/arcade-game-v2.png
 /public/textures/arcade-game-v3.png

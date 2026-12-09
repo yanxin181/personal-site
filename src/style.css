@@ -94,3 +94,20 @@
 
 /* Match the floral accent only while the destination is highlighted. */
 .primary-nav a:hover,.primary-nav a:focus-visible{color:#f4d893}
+
+/* The projected button provides an accessible touch target for the small 3D pass. */
+.traveler-badge-hotspot{position:absolute;z-index:1;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:manipulation}
+.traveler-badge-hotspot[hidden]{display:none}
+.traveler-badge-hotspot span{position:absolute;bottom:37px;left:50%;transform:translate(-50%,4px);padding:5px 10px;border:1px solid #ead4dfb3;border-radius:14px;background:#fff6faee;color:#81546c;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.traveler-badge-hotspot:hover span,.traveler-badge-hotspot:focus-visible span{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.traveler-badge-hotspot span{transition:none}}
+
+/* Navigation must cover the open ticket and remain cancellable above it. */
+.arcade-transition{z-index:30}
+
+/* Shared navigation icons keep the approved flower underline and touch area. */
+.brand{pointer-events:auto;text-decoration:none;color:inherit}
+.primary-nav a,.primary-nav button{gap:7px}
+.site-nav-icon{width:16px;height:16px;flex:none}
+.primary-nav{min-width:450px}
+@media(max-width:760px){.primary-nav{min-width:0;flex-wrap:nowrap;gap:2px;padding:8px 10px 16px 16px}.primary-nav a,.primary-nav button{min-width:0;flex:1;gap:3px;padding:7px 2px;font-size:12px;white-space:nowrap}.site-nav-icon{width:13px;height:13px}}

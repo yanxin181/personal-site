@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { createStationScene, type SceneStatus, type StationScene } from './three/createStationScene'
 import { createBackgroundMusic, type BackgroundMusicState } from './audio/backgroundMusic'
 import { idleArcadeTransition, type ArcadeTransitionState } from './three/arcadeTransition'
-import { siteLinks } from './data/siteLinks'
 import NavigationOverlay from './components/NavigationOverlay.vue'
-import NavigationOrnaments from './components/NavigationLineOrnaments.vue'
+import SiteNavigation from './components/SiteNavigation.vue'
+import TravelerTicket from './components/TravelerTicket.vue'
 import { createNavigationTransition, idleNavigationTransition, type NavigationTransitionState } from './navigationTransition'
+import { siteLinks } from './data/siteLinks'
 
 const host = ref<HTMLDivElement>()
 const musicElement = ref<HTMLAudioElement>()
@@ -15,17 +16,20 @@ const status = ref<SceneStatus>({ ready: false, state: 'idle', message: '正在�
 const failed = ref(false)
 const arcadeTransition = ref(idleArcadeTransition())
 const navigationTransition = ref(idleNavigationTransition())
+const travelerOpen = ref(false)
+const arcadePopupBlocked = ref(false)
 const pageTransition = computed(() => navigationTransition.value.active ? navigationTransition.value : arcadeTransition.value)
 const transitionMessage = computed(() => navigationTransition.value.active ? navigationTransition.value.message : '正在进入试玩')
 let scene: StationScene | undefined, mounted = true
 let music: ReturnType<typeof createBackgroundMusic> | undefined
 let navigation: ReturnType<typeof createNavigationTransition> | undefined
+let previousFocus: HTMLElement | null = null
 onMounted(async () => {
   music = createBackgroundMusic(musicElement.value!, value => { musicState.value = value })
   navigation = createNavigationTransition(updateNavigationTransition)
   try {
-    const result = await createStationScene(host.value!, value => { status.value = value }, updateArcadeTransition)
-    if (mounted) { scene = result; scene.setNavigationLocked(navigation.active) }
+    const result = await createStationScene(host.value!, value => { status.value = value }, updateArcadeTransition, openTraveler, () => { arcadePopupBlocked.value = true })
+    if (mounted) { scene = result; scene.setNavigationLocked(navigation.active || travelerOpen.value) }
     else result.dispose()
   } catch (error) {
     console.error('Station initialization failed', error)
@@ -42,17 +46,26 @@ function updateArcadeTransition(value: ArcadeTransitionState) {
 function updateNavigationTransition(value: NavigationTransitionState) {
   if (!mounted) return
   navigationTransition.value = value
-  music?.setTransitionGain(value.musicGain); scene?.setNavigationLocked(value.active)
+  music?.setTransitionGain(value.musicGain); scene?.setNavigationLocked(value.active || travelerOpen.value)
 }
 function openDestination(event: MouseEvent, url: string, message: string) {
   // Preserve the browser's native new-tab/window gestures and anchor URLs.
   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
-  if (!pageTransition.value.active) navigation?.start(url, message)
+  if (pageTransition.value.active || navigation?.start(url, message)) event.preventDefault()
 }
 function cancelTransition() {
+  arcadePopupBlocked.value = false
   if (navigationTransition.value.active) navigation?.cancel()
   else scene?.cancelArcadeTransition()
+}
+function openTraveler() {
+  if (pageTransition.value.active || travelerOpen.value) return
+  previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  travelerOpen.value = true; scene?.setNavigationLocked(true)
+}
+async function closeTraveler() {
+  travelerOpen.value = false; scene?.setNavigationLocked(navigation?.active ?? false)
+  await nextTick(); previousFocus?.focus(); previousFocus = null
 }
 </script>
 
@@ -60,22 +73,10 @@ function cancelTransition() {
   <main class="station-app" :aria-busy="!status.ready && !failed"
     :data-arcade-transition="pageTransition.active ? pageTransition.phase : undefined"
     :style="{ '--arcade-ui-opacity': pageTransition.uiOpacity }">
-    <div ref="host" class="scene-host" />
+    <div ref="host" class="scene-host" :inert="travelerOpen" />
     <audio ref="musicElement" class="background-music" src="/audio/exo-first-snow.mp3" preload="auto" aria-hidden="true" />
-    <header class="topbar">
-      <div class="brand">
-        <svg class="brand-flower" viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><ellipse cx="24" cy="14" rx="7" ry="11"/><ellipse cx="24" cy="14" rx="7" ry="11" transform="rotate(72 24 24)"/><ellipse cx="24" cy="14" rx="7" ry="11" transform="rotate(144 24 24)"/><ellipse cx="24" cy="14" rx="7" ry="11" transform="rotate(216 24 24)"/><ellipse cx="24" cy="14" rx="7" ry="11" transform="rotate(288 24 24)"/></g><circle cx="24" cy="24" r="5" fill="#f9e8c7"/></svg>
-        <div><span class="brand-name">花间站台</span><span class="brand-caption">BLOOM STATION</span></div>
-      </div>
-      <nav class="primary-nav" aria-label="主导航" :inert="pageTransition.active">
-        <NavigationOrnaments />
-        <a :href="siteLinks.game" @click="openDestination($event, siteLinks.game, '正在进入试玩')">玩游戏</a>
-        <a v-if="siteLinks.resume" :href="siteLinks.resume" @click="openDestination($event, siteLinks.resume, '正在打开简历')">简历</a>
-        <button v-else disabled title="简历整理中" aria-label="简历（整理中）">简历</button>
-        <a :href="siteLinks.github" @click="openDestination($event, siteLinks.github, '正在打开 GitHub')">GitHub</a>
-      </nav>
-    </header>
-    <aside class="scene-tools" aria-label="场景控制" :inert="pageTransition.active">
+    <SiteNavigation :inert="travelerOpen" :locked="pageTransition.active" @navigate="openDestination" />
+    <aside class="scene-tools" aria-label="场景控制" :inert="pageTransition.active || travelerOpen">
       <div class="scene-tools-heading">视角</div>
       <nav class="camera-controls" aria-label="场景操作">
         <button :disabled="!status.ready" @click="scene?.overview()" aria-label="返回全景"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>全景</span></button>
@@ -95,6 +96,7 @@ function cancelTransition() {
     </footer>
     <div v-if="status.ready" class="scene-caption" aria-hidden="true">只在站台上，慢慢逛一逛。</div>
     <NavigationOverlay :active="pageTransition.active" :opacity="pageTransition.veilOpacity" :message="transitionMessage"
-      :cancel-label="navigationTransition.active ? '取消跳转' : '取消进入试玩'" @cancel="cancelTransition" />
+      :cancel-label="navigationTransition.active ? '取消跳转' : '取消进入试玩'" :fallback-href="arcadePopupBlocked ? siteLinks.game : undefined" @opened="cancelTransition" @cancel="cancelTransition" />
+    <TravelerTicket v-if="travelerOpen" :inert="pageTransition.active" @close="closeTraveler" @navigate="openDestination" />
   </main>
 </template>

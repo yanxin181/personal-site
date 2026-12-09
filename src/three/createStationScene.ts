@@ -25,6 +25,8 @@ import { enrichSakuraCanopies } from './sakuraCanopy'
 import { createStationWind } from './stationWind'
 import { createArcadeTransition, type ArcadeTransitionState } from './arcadeTransition'
 import { siteLinks } from '../data/siteLinks'
+import { createTravelerBadge } from './travelerBadge'
+import { openExternalDestination } from '../externalNavigation'
 
 const ARCADE_TRIAL_URL = siteLinks.game
 
@@ -37,6 +39,7 @@ export interface SceneDebug {
   scenery(): { width: number; height: number; opacity: number }
   wind(): ReturnType<ReturnType<typeof createStationWind>['inspect']>
   arcadeTransition(): ReturnType<ReturnType<typeof createArcadeTransition>['inspect']> | null
+  travelerBadge(): ReturnType<ReturnType<typeof createTravelerBadge>['inspect']> | null
   footClearance(): number
   project(point: number[]): { x: number; y: number }
   cells(): number[][]
@@ -48,13 +51,15 @@ export interface SceneDebug {
 declare global { interface Window { __stationDebug?: SceneDebug } }
 
 export async function createStationScene(host: HTMLElement, onStatus: (status: SceneStatus) => void,
-  onTransition: (state: ArcadeTransitionState) => void = () => {}): Promise<StationScene> {
+  onTransition: (state: ArcadeTransitionState) => void = () => {}, onTravelerOpen: () => void = () => {},
+  onArcadePopupBlocked: () => void = () => {}): Promise<StationScene> {
   const scene = new Scene()
   const renderer = new WebGLRenderer({ antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
-  renderer.toneMappingExposure = .85
+  // A dimmer station makes the warm badge light legible at the overview scale.
+  renderer.toneMappingExposure = .62
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   renderer.domElement.setAttribute('aria-label', '可交互的三维站台：点击空地移动，点击物件或接触点走到前方，拖动观察场景')
@@ -69,6 +74,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   let disposed = false, following = false, frame = 0, lastTime = 0
   let actor: CharacterController | undefined, navigation: PlatformNavigation | undefined
   let interactions: StationInteractions | undefined, selectedInteraction: StationInteraction | undefined
+  let travelerBadge: ReturnType<typeof createTravelerBadge> | undefined
   let pendingArcadeLaunch = false
   let navigationLocked = false, navigationControlsEnabled = true
   let arcadeTransition: ReturnType<typeof createArcadeTransition> | undefined
@@ -196,6 +202,8 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     actor.root.updateMatrixWorld(true)
     const hit = raycaster.intersectObject(actor.root, true)[0]
     const interactionHit = interactions?.pick(raycaster)
+    const badgeHit = travelerBadge?.pick(raycaster)
+    if (badgeHit && (!hit || badgeHit.distance < hit.distance) && (!interactionHit || badgeHit.distance < interactionHit.distance)) { onTravelerOpen(); return }
     if (hit && (!interactionHit || hit.distance <= interactionHit.distance)) { greet(); return }
     if (interactionHit) { approach(interactionHit.point); return }
     // Pick the platform directly: transparent canopy glass must not swallow clicks.
@@ -229,8 +237,9 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1)
     raycaster.setFromCamera(pointer, camera)
     const hovered = interactions.pick(raycaster)
+    const badgeHit = travelerBadge?.pick(raycaster)
     interactions.setHovered(hovered?.point.id)
-    renderer.domElement.style.cursor = hovered ? 'pointer' : ''
+    renderer.domElement.style.cursor = hovered || badgeHit ? 'pointer' : ''
   }
   function onPointerLeave() { interactions?.setHovered(); renderer.domElement.style.cursor = '' }
   function onOrbitStart() { cameraTween = false }
@@ -296,6 +305,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     window.removeEventListener('keydown', onTransitionKey); window.removeEventListener('pageshow', onPageShow)
     arcadeTransition?.dispose()
     interactions?.dispose()
+    travelerBadge?.dispose()
     atmosphere.dispose()
     wind?.dispose()
     dusk?.dispose(); foreground.dispose()
@@ -341,6 +351,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     scene.add(actor.root)
     interactions = new StationInteractions(station.scene, navigation, host, approach)
     scene.add(interactions.root)
+    travelerBadge = createTravelerBadge(station.scene, host, onTravelerOpen)
     enrichSakuraCanopies(station.scene)
     wind = createStationWind(scene, station.scene, camera); wind.resize(host.clientWidth)
     atmosphere.setWindEnabled(true)
@@ -390,13 +401,17 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     }
     if (!navigationLocked) controls.update()
     interactions?.update(camera, host.clientWidth, host.clientHeight, actor!.root.position, dt)
+    travelerBadge?.update(camera, host.clientWidth, host.clientHeight, document.hidden ? 0 : dt)
     atmosphere.update(document.hidden ? 0 : dt)
     const air = atmosphere.inspect(); wind?.update(air.elapsed, air.reducedMotion)
     foreground.update(camera); renderFrame(dt)
     if (launchNow) {
       // Navigation after walking has no fresh user gesture. Use this tab so
       // browsers cannot block it as a delayed popup; Back returns to the station.
-      window.location.assign(ARCADE_TRIAL_URL)
+      // The destination now opens separately; a fresh click is offered if the
+      // browser blocks the popup after the character's delayed approach.
+      if (openExternalDestination(ARCADE_TRIAL_URL, '正在进入试玩')) cancelArcadeTransition()
+      else onArcadePopupBlocked()
     }
   }
   frame = requestAnimationFrame(animate)
@@ -406,6 +421,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   if (import.meta.env.DEV) {
     window.__stationDebug = {
       arcadeTransition: () => arcadeTransition?.inspect() ?? null,
+      travelerBadge: () => travelerBadge?.inspect() ?? null,
       snapshot: () => ({ position: actor!.root.position.toArray(), state: actor!.state, speed: actor!.speed,
         path: actor!.path.map(point => point.toArray()), walkWeight: actor!.actions.Walk.getEffectiveWeight(), triangles: renderer.info.render.triangles, following,
         nominalSpeed: actor!.nominalSpeed, walkRate: actor!.actions.Walk.getEffectiveTimeScale(),
