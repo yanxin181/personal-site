@@ -31,6 +31,7 @@ import { openExternalDestination } from '../externalNavigation'
 const ARCADE_TRIAL_URL = siteLinks.game
 
 export interface SceneStatus { ready: boolean; state: CharacterState; message: string }
+export type CameraView = 'overview' | 'follow' | null
 export interface StationScene { dispose(): void; overview(): void; follow(): void; greet(): void; cancelArcadeTransition(): void; setNavigationLocked(locked: boolean): void }
 export interface SceneDebug {
   snapshot(): { position: number[]; state: string; speed: number; path: number[][]; walkWeight: number; triangles: number; following: boolean; nominalSpeed: number; walkRate: number; idleWeight: number; waveWeight: number; walkDuration: number; cycleDistance: number; walkPhase: number; forward: number[]; interaction: string | null }
@@ -52,7 +53,7 @@ declare global { interface Window { __stationDebug?: SceneDebug } }
 
 export async function createStationScene(host: HTMLElement, onStatus: (status: SceneStatus) => void,
   onTransition: (state: ArcadeTransitionState) => void = () => {}, onTravelerOpen: () => void = () => {},
-  onArcadePopupBlocked: () => void = () => {}): Promise<StationScene> {
+  onArcadePopupBlocked: () => void = () => {}, onCameraViewChange: (view: CameraView) => void = () => {}): Promise<StationScene> {
   const scene = new Scene()
   const renderer = new WebGLRenderer({ antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -151,11 +152,13 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   function overview() {
     if (navigationLocked || arcadeTransition?.active) return
     following = false; overviewFraming = true; goalTarget.copy(overviewTarget); goalOffset.copy(overviewOffset); goalZoom = overviewZoom(); cameraTween = true
+    onCameraViewChange('overview')
   }
   function follow() {
     if (navigationLocked || arcadeTransition?.active) return
     if (!actor) return
     following = true; overviewFraming = false; goalOffset.copy(followOffset); goalZoom = 2.1; cameraTween = true
+    onCameraViewChange('follow')
   }
   function greet() {
     if (navigationLocked || arcadeTransition?.active) return
@@ -229,6 +232,8 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     // the pointer actually drags, so selecting a new destination preserves follow.
     if (pointerStart && Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 5) {
       following = false; cameraTween = false; overviewFraming = false
+      // Manual orbit leaves both presets, so the dock must stop showing follow.
+      onCameraViewChange(null)
       interactions?.setHovered(); return
     }
     if (!interactions) return
@@ -243,7 +248,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   }
   function onPointerLeave() { interactions?.setHovered(); renderer.domElement.style.cursor = '' }
   function onOrbitStart() { cameraTween = false }
-  function onWheel() { if (navigationLocked || arcadeTransition?.active) return; following = false; cameraTween = false; overviewFraming = false }
+  function onWheel() { if (navigationLocked || arcadeTransition?.active) return; following = false; cameraTween = false; overviewFraming = false; onCameraViewChange(null) }
   function setNavigationLocked(locked: boolean) {
     if (navigationLocked === locked) return
     navigationLocked = locked; pointerStart = undefined

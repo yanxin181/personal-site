@@ -16,8 +16,10 @@ const executablePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     page.on('pageerror', error => report.errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') report.errors.push(message.text()); });
   };
-  const ready = async page => {
-    await page.goto(base, { waitUntil: 'networkidle' });
+  const ready = async (page, autoplayAllowed = false) => {
+    // Allowed autoplay can keep a media request open. Wait for the actual scene
+    // and decoder below rather than requiring unrelated network silence.
+    await page.goto(base, { waitUntil: autoplayAllowed ? 'domcontentloaded' : 'networkidle' });
     await page.waitForSelector('.scene-guide');
     await page.waitForFunction(() => { const a = document.querySelector('audio'); return a && a.readyState >= 2 && a.duration > 40; });
   };
@@ -34,7 +36,8 @@ const executablePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     assert.equal(await page.getByRole('button', { name: '关闭背景音乐', exact: true }).getAttribute('aria-pressed'), 'true');
     report.tests.push({ name: 'music defaults enabled even while autoplay waits at forty seconds', pass: true, initial });
 
-    await page.getByRole('button', { name: '打个招呼', exact: true }).click();
+    // The removed greeting button is replaced by an ordinary camera gesture.
+    await page.getByRole('button', { name: '跟随角色', exact: true }).click();
     await page.waitForFunction(() => { const a = document.querySelector('audio'); return !a.paused && a.currentTime > 40.15; });
     assert.equal(await page.getByRole('button', { name: '关闭背景音乐', exact: true }).getAttribute('aria-pressed'), 'true');
     report.tests.push({ name: 'the first ordinary page gesture starts the song from forty seconds', pass: true });
@@ -80,7 +83,7 @@ const executablePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const allowed = await chromium.launch({ headless: true, executablePath, args: ['--mute-audio', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
     try {
       const page = await allowed.newPage({ viewport: { width: 1440, height: 960 } }); observe(page);
-      await ready(page);
+      await ready(page, true);
       await page.waitForFunction(() => { const a = document.querySelector('audio'); return !a.paused && a.currentTime > 40; });
       const playing = await state(page); assert(playing.currentTime < 55);
       report.tests.push({ name: 'permitted autoplay starts directly from the forty-second offset', pass: true, playing });

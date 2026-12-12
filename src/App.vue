@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { createStationScene, type SceneStatus, type StationScene } from './three/createStationScene'
+import { createStationScene, type CameraView, type SceneStatus, type StationScene } from './three/createStationScene'
 import { createBackgroundMusic, type BackgroundMusicState } from './audio/backgroundMusic'
 import { idleArcadeTransition, type ArcadeTransitionState } from './three/arcadeTransition'
 import NavigationOverlay from './components/NavigationOverlay.vue'
 import SiteNavigation from './components/SiteNavigation.vue'
 import TravelerTicket from './components/TravelerTicket.vue'
+import SceneControls from './components/SceneControls.vue'
 import { createNavigationTransition, idleNavigationTransition, type NavigationTransitionState } from './navigationTransition'
 import { siteLinks } from './data/siteLinks'
 
@@ -18,6 +19,7 @@ const arcadeTransition = ref(idleArcadeTransition())
 const navigationTransition = ref(idleNavigationTransition())
 const travelerOpen = ref(false)
 const arcadePopupBlocked = ref(false)
+const cameraView = ref<CameraView>('overview')
 const pageTransition = computed(() => navigationTransition.value.active ? navigationTransition.value : arcadeTransition.value)
 const transitionMessage = computed(() => navigationTransition.value.active ? navigationTransition.value.message : '正在进入试玩')
 let scene: StationScene | undefined, mounted = true
@@ -28,7 +30,8 @@ onMounted(async () => {
   music = createBackgroundMusic(musicElement.value!, value => { musicState.value = value })
   navigation = createNavigationTransition(updateNavigationTransition)
   try {
-    const result = await createStationScene(host.value!, value => { status.value = value }, updateArcadeTransition, openTraveler, () => { arcadePopupBlocked.value = true })
+    const result = await createStationScene(host.value!, value => { status.value = value }, updateArcadeTransition, openTraveler,
+      () => { arcadePopupBlocked.value = true }, value => { if (mounted) cameraView.value = value })
     if (mounted) { scene = result; scene.setNavigationLocked(navigation.active || travelerOpen.value) }
     else result.dispose()
   } catch (error) {
@@ -38,6 +41,11 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => { mounted = false; navigation?.dispose(); music?.dispose(); scene?.dispose() })
 function retry() { window.location.reload() }
+function selectCamera(view: Exclude<CameraView, null>) {
+  if (!scene || pageTransition.value.active || travelerOpen.value) return
+  if (view === 'overview') scene.overview()
+  else scene.follow()
+}
 function updateArcadeTransition(value: ArcadeTransitionState) {
   if (!mounted) return
   arcadeTransition.value = value
@@ -76,15 +84,8 @@ async function closeTraveler() {
     <div ref="host" class="scene-host" :inert="travelerOpen" />
     <audio ref="musicElement" class="background-music" src="/audio/exo-first-snow.mp3" preload="auto" aria-hidden="true" />
     <SiteNavigation :inert="travelerOpen" :locked="pageTransition.active" @navigate="openDestination" />
-    <aside class="scene-tools" aria-label="场景控制" :inert="pageTransition.active || travelerOpen">
-      <div class="scene-tools-heading">视角</div>
-      <nav class="camera-controls" aria-label="场景操作">
-        <button :disabled="!status.ready" @click="scene?.overview()" aria-label="返回全景"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>全景</span></button>
-        <button :disabled="!status.ready" @click="scene?.follow()" aria-label="跟随角色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6 20v-2a6 6 0 0 1 12 0v2M3 6V3h3M18 3h3v3"/></svg><span>跟随角色</span></button>
-        <button class="greet-button" :disabled="!status.ready" @click="scene?.greet()" aria-label="打个招呼"><span aria-hidden="true">✦</span><span>打个招呼</span></button>
-        <button class="music-button" data-music-control :aria-label="musicState.enabled ? '关闭背景音乐' : '开启背景音乐'" :aria-pressed="musicState.enabled" :title="musicState.waitingForGesture ? '背景音乐已开启，点击场景开始播放' : (musicState.enabled ? '关闭背景音乐' : '开启背景音乐') + ' · EXO 첫 눈'" @click="music?.toggle()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12M9 10l10-2"/><ellipse cx="6.5" cy="18" rx="2.5" ry="2"/><ellipse cx="16.5" cy="16" rx="2.5" ry="2"/><path v-if="!musicState.enabled" d="m4 4 16 16"/></svg></button>
-      </nav>
-    </aside>
+    <SceneControls :ready="status.ready" :locked="pageTransition.active || travelerOpen" :view="cameraView" :music-state="musicState"
+      @select="selectCamera" @toggle-music="music?.toggle()" />
     <div v-if="!status.ready" class="loading-layer" role="status">
       <template v-if="failed"><p class="loading-title">站台暂时未能打开</p><p>请检查浏览器是否支持 WebGL，然后重试。</p><button class="retry-button" @click="retry">重新加载</button></template>
       <template v-else><span class="loading-flower" aria-hidden="true">✿</span><p class="loading-title">一场小小的站台漫步</p><p>{{ status.message }}</p><div class="loading-line" /></template>

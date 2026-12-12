@@ -111,3 +111,17 @@
 .site-nav-icon{width:16px;height:16px;flex:none}
 .primary-nav{min-width:450px}
 @media(max-width:760px){.primary-nav{min-width:0;flex-wrap:nowrap;gap:2px;padding:8px 10px 16px 16px}.primary-nav a,.primary-nav button{min-width:0;flex:1;gap:3px;padding:7px 2px;font-size:12px;white-space:nowrap}.site-nav-icon{width:13px;height:13px}}
+
+/* Match the reading page's 1320px content container and its 24px inner gutter.
+   The transparent, full-width overlay still lets empty areas reach the scene. */
+.topbar{padding:26px max(24px,calc((100% - 1272px)/2))}
+@media(max-width:760px){.topbar{padding:20px}}
+
+/* Place the shared navigation near the viewport edges on both pages; the
+   centered-container rule above records the earlier layout. */
+.topbar{padding-left:42px;padding-right:42px}
+@media(max-width:760px){.topbar{padding-left:20px;padding-right:20px}}
+
+/* The wider viewfinder needs its own horizontal space beside the guide on
+   intermediate viewports. The narrow-screen guide remains above the controls. */
+@media(max-width:1240px) and (min-width:761px){.scene-guide{left:28px;transform:none;max-width:calc(100% - 388px);padding:15px 20px;white-space:normal}.guide-help{font-size:11px;flex-wrap:wrap}}
