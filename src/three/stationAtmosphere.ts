@@ -3,7 +3,7 @@ import { paintStationBackdrop } from './stationBackdrop'
 
 /** The approved second preview: rose lighting, depth haze and subtle air motes. */
 export function createStationAtmosphere(scene: Scene) {
-  const fog = new Fog(0x51496e, 25, 65)
+  const fog = new Fog(0x344783, 25, 65)
   scene.fog = fog
 
   // The postprocessing chain renders an opaque background. Keep the gradient
@@ -11,12 +11,18 @@ export function createStationAtmosphere(scene: Scene) {
   const skyCanvas = document.createElement('canvas'); skyCanvas.width = skyCanvas.height = 1024
   const skyContext = skyCanvas.getContext('2d')!
   function paintSky(aspect = 1.5) {
-    const skyGradient = skyContext.createRadialGradient(760, 210, 0, 760, 210, 1100)
-    skyGradient.addColorStop(0, '#6f648c'); skyGradient.addColorStop(.35, '#58517a')
-    skyGradient.addColorStop(.75, '#454260'); skyGradient.addColorStop(1, '#393b55')
+    // A short band of afterglow behind the skyline separates the pink
+    // crowns from the indigo sky without washing out the foreground.
+    const skyGradient = skyContext.createLinearGradient(0, 0, 0, 1024)
+    skyGradient.addColorStop(0, '#394675')
+    skyGradient.addColorStop(.12, '#50598b')
+    skyGradient.addColorStop(.21, '#775d8b')
+    skyGradient.addColorStop(.32, '#414e79')
+    skyGradient.addColorStop(.62, '#3c486d')
+    skyGradient.addColorStop(1, '#343c62')
     skyContext.fillStyle = skyGradient; skyContext.fillRect(0, 0, 1024, 1024)
-    const skyWarm = skyContext.createRadialGradient(575, 400, 0, 575, 400, 430)
-    skyWarm.addColorStop(0, 'rgba(167,130,177,.15)'); skyWarm.addColorStop(1, 'rgba(167,130,177,0)')
+    const skyWarm = skyContext.createRadialGradient(605, 218, 0, 605, 218, 195)
+    skyWarm.addColorStop(0, 'rgba(246,122,151,.34)'); skyWarm.addColorStop(1, 'rgba(246,122,151,0)')
     skyContext.fillStyle = skyWarm; skyContext.fillRect(0, 0, 1024, 1024)
     // Broad, asymmetric light and shadow masses give the matte depth without
     // introducing a cloud illustration or a luminous nebula behind the station.
@@ -26,7 +32,7 @@ export function createStationAtmosphere(scene: Scene) {
       skyContext.fillStyle = shade; skyContext.fillRect(0, 0, 1024, 1024)
     }
     const reflectedWarmth = skyContext.createRadialGradient(240, 830, 0, 240, 830, 370)
-    reflectedWarmth.addColorStop(0, 'rgba(189,131,164,.14)'); reflectedWarmth.addColorStop(1, 'rgba(189,131,164,0)')
+    reflectedWarmth.addColorStop(0, 'rgba(189,131,164,.21)'); reflectedWarmth.addColorStop(1, 'rgba(189,131,164,0)')
     skyContext.fillStyle = reflectedWarmth; skyContext.fillRect(0, 0, 1024, 1024)
     // Sparse, fixed star specks stay within the existing background texture.
     // The seeded layout is stable across reloads; keep the center mostly quiet
@@ -58,7 +64,7 @@ export function createStationAtmosphere(scene: Scene) {
   const skyTexture = new CanvasTexture(skyCanvas); skyTexture.colorSpace = SRGBColorSpace
   scene.background = skyTexture
 
-  const rim = new DirectionalLight(0xc4aff0, .28); rim.position.set(-3, 7, -8)
+  const rim = new DirectionalLight(0x9ea8ff, .48); rim.position.set(-3, 7, -8)
   const bounce = new PointLight(0xe9b9cf, .65, 9, 2); bounce.position.set(1.5, 1.4, 3.6)
   scene.add(rim, bounce)
 

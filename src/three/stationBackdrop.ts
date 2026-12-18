@@ -6,9 +6,9 @@ export function paintStationBackdrop(target: CanvasRenderingContext2D, aspect: n
   ctx.save()
   // Match the local sky rather than using black silhouettes. Canvas backgrounds
   // stretch to the viewport; correct horizontal radii so the wheel stays round.
-  ctx.fillStyle = '#484566'; ctx.strokeStyle = '#484566'
-  ctx.globalAlpha = .24
-  ctx.shadowColor = '#484566'; ctx.shadowBlur = 4
+  ctx.fillStyle = '#253660'; ctx.strokeStyle = '#253660'
+  ctx.globalAlpha = .38
+  ctx.shadowColor = '#253660'; ctx.shadowBlur = 4
   const tree = (x: number, y: number, scale: number, seed: number) => {
     let value = seed
     const random = () => { value = (value * 1664525 + 1013904223) >>> 0; return value / 4294967296 }
@@ -28,7 +28,7 @@ export function paintStationBackdrop(target: CanvasRenderingContext2D, aspect: n
   tree(25, 235, 1.1, 36); tree(155, 296, .7, 72)
   tree(475, 307, .65, 98); tree(705, 306, .64, 17); tree(1005, 257, .9, 41)
 
-  ctx.globalAlpha = .26
+  ctx.globalAlpha = .46
   const tower = (x: number, bottom: number, width: number, height: number) => {
     const top = bottom - height, roof = width * 1.25
     ctx.fillRect(x - width / 2, top, width, height)
@@ -53,6 +53,19 @@ export function paintStationBackdrop(target: CanvasRenderingContext2D, aspect: n
   ctx.beginPath(); ctx.ellipse(cx, cy, 4 / aspect, 4, 0, 0, Math.PI * 2); ctx.fill()
   ctx.lineWidth = 3
   ctx.beginPath(); ctx.moveTo(cx - 25 / aspect, 303); ctx.lineTo(cx, cy); ctx.lineTo(cx + 25 / aspect, 303); ctx.stroke()
+
+  // Paint one continuous silhouette so overlapping crowns don't leave dark
+  // seams. Keep the smaller variations round on narrow viewports too.
+  ctx.globalAlpha = .65
+  ctx.shadowBlur = 4
+  ctx.beginPath(); ctx.moveTo(0, 360)
+  for (let x = 0; x <= size; x++) {
+    const t = x * aspect
+    const ridge = 219 + 22 * Math.sin(x * .036) + 8 * Math.sin(x * .093)
+    const foliage = 6 * Math.sin(t * .16) + 4 * Math.cos(t * .41) + 3 * Math.sin(t * .91)
+    ctx.lineTo(x, ridge + foliage)
+  }
+  ctx.lineTo(size, 360); ctx.closePath(); ctx.fill()
 
   // Feather the horizon into the sky; there is no hard ground line behind the plinth.
   ctx.globalAlpha = 1; ctx.shadowBlur = 0

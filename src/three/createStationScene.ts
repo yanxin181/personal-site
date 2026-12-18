@@ -103,8 +103,8 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   scene.environment = environmentTarget.texture
   scene.environmentIntensity = .11
   environment.dispose(); pmrem.dispose()
-  scene.add(new HemisphereLight(0xb7b3df, 0x685571, .42), new AmbientLight(0xe1d9f0, .015))
-  const key = new DirectionalLight(0xe1d0ea, .65)
+  scene.add(new HemisphereLight(0xa6baff, 0x88648b, .42), new AmbientLight(0xe1d9f0, .015))
+  const key = new DirectionalLight(0xffdeef, 1.2)
   key.position.set(-5, 12, 8); key.castShadow = true
   key.shadow.mapSize.set(2048, 2048)
   Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: .5, far: 35 })
@@ -112,7 +112,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   key.shadow.radius = 5; key.shadow.intensity = .56
   scene.add(key)
   const fill = new DirectionalLight(0xa69bd8, .22); fill.position.set(7, 6, -5); scene.add(fill)
-  const roomLight = new PointLight(0xffc98b, 8, 7, 2); roomLight.position.set(-4, 2, 0); scene.add(roomLight)
+  const roomLight = new PointLight(0xffbd78, 7, 5, 2); roomLight.position.set(-4, 1.6, 0); scene.add(roomLight)
   const shadow = new Mesh(new PlaneGeometry(100, 100), new ShadowMaterial({ opacity: .22 }))
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.485; shadow.receiveShadow = true; scene.add(shadow)
   const atmosphere = createStationAtmosphere(scene)

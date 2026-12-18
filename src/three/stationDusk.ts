@@ -12,8 +12,8 @@ export function createStationDusk(scene: Scene, station: Object3D) {
   })
   for (const material of materials) {
     if (material.name === 'MAT-Amber interior glass') {
-      material.emissive.set('#ff9c48'); material.emissiveIntensity = 1.05
-      material.opacity = .68
+      material.emissive.set('#ffac63'); material.emissiveIntensity = .72
+      material.opacity = .38
       const previousCompile = material.onBeforeCompile.bind(material), previousKey = material.customProgramCacheKey()
       material.onBeforeCompile = (shader, renderer) => {
         previousCompile(shader, renderer)
@@ -22,13 +22,13 @@ export function createStationDusk(scene: Scene, station: Object3D) {
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float duskHeight;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nduskHeight = (modelMatrix * vec4(transformed, 1.0)).y;')
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float duskHeight;')
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(vec3(1.0, 0.72, 0.48), vec3(0.62, 0.38, 0.27), smoothstep(0.3, 4.0, duskHeight));')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(vec3(1.3, 1.1, 0.85), vec3(0.04, 0.04, 0.08), smoothstep(0.9, 3.45, duskHeight));')
       }
       material.customProgramCacheKey = () => `${previousKey}|dusk-window-height`
       material.needsUpdate = true
     }
     if (material.name === 'MAT-Honey lamp luminous glass') {
-      material.emissive.set('#ffad48'); material.emissiveIntensity = 2.6
+      material.emissive.set('#ffb357'); material.emissiveIntensity = 3.6
     }
     // Satin paving reflects the rectangular window sources with a broad lobe;
     // keep a diffuse stone base, rather than turning the whole floor metallic.
@@ -41,8 +41,8 @@ export function createStationDusk(scene: Scene, station: Object3D) {
     }
   }
   const root = new Group(); root.name = 'StationWarmLight'
-  const windowLight = new PointLight('#ffc17e', 3, 6, 2)
-  windowLight.position.set(-3.8, 2.2, 1); root.add(windowLight)
+  const windowLight = new PointLight('#ffc17e', 4, 4.5, 2)
+  windowLight.position.set(-3.8, 1.48, 1); root.add(windowLight)
   const lanternLight = new PointLight('#ffbd73', 11, 4.6, 2)
   lanternLight.position.set(.15, 2.72, -1.2); root.add(lanternLight)
   const clockLantern = new PointLight('#ffbd73', 9, 4.3, 2)
