@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160">
+  <!-- One small tile keeps the paper and the moving leaf on the same grain. -->
+  <filter id="p" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".48 .71" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 .42  0 0 0 0 .2  0 0 0 0 .12  .105 0 0 0 -.033"/>
+  </filter>
+  <path filter="url(#p)" d="M0 0h160v160H0z"/>
+</svg>

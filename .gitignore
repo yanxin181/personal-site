@@ -6,7 +6,7 @@ node_modules/
 .yarn/cache/
 
 # Generated builds, TypeScript caches, and test output
-dist/
+# dist/
 dist-ssr/
 *.tsbuildinfo
 .vite/
