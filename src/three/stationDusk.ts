@@ -41,9 +41,10 @@ export function createStationDusk(scene: Scene, station: Object3D) {
     }
   }
   const root = new Group(); root.name = 'StationWarmLight'
-  const windowLight = new PointLight('#ffc17e', 4, 4.5, 2)
+  // Preserve a warm focal area on the platform as the overall exposure falls.
+  const windowLight = new PointLight('#ffc17e', 2, 4.5, 2)
   windowLight.position.set(-3.8, 1.48, 1); root.add(windowLight)
-  const lanternLight = new PointLight('#ffbd73', 11, 4.6, 2)
+  const lanternLight = new PointLight('#ffbd73', 33, 4.6, 2)
   lanternLight.position.set(.15, 2.72, -1.2); root.add(lanternLight)
   const clockLantern = new PointLight('#ffbd73', 9, 4.3, 2)
   clockLantern.position.set(2.95, 2.72, -1.2); root.add(clockLantern)

@@ -60,7 +60,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
   // A dimmer station makes the warm badge light legible at the overview scale.
-  renderer.toneMappingExposure = .62
+  renderer.toneMappingExposure = .51
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   renderer.domElement.setAttribute('aria-label', '可交互的三维站台：点击空地移动，点击物件或接触点走到前方，拖动观察场景')
