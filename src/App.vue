@@ -21,7 +21,9 @@ const travelerOpen = ref(false)
 const arcadePopupBlocked = ref(false)
 const cameraView = ref<CameraView>('overview')
 const pageTransition = computed(() => navigationTransition.value.active ? navigationTransition.value : arcadeTransition.value)
-const transitionMessage = computed(() => navigationTransition.value.active ? navigationTransition.value.message : '正在进入试玩')
+const sceneDestination = computed(() => arcadeTransition.value.destination ?? { url: siteLinks.game, label: '试玩', message: '正在进入试玩' })
+const transitionMessage = computed(() => navigationTransition.value.active ? navigationTransition.value.message : sceneDestination.value.message)
+const sceneCancelLabel = computed(() => arcadeTransition.value.destination ? `取消打开${sceneDestination.value.label}` : '取消进入试玩')
 let scene: StationScene | undefined, mounted = true
 let music: ReturnType<typeof createBackgroundMusic> | undefined
 let navigation: ReturnType<typeof createNavigationTransition> | undefined
@@ -97,7 +99,8 @@ async function closeTraveler() {
     </footer>
     <div v-if="status.ready" class="scene-caption" aria-hidden="true">只在站台上，慢慢逛一逛。</div>
     <NavigationOverlay :active="pageTransition.active" :opacity="pageTransition.veilOpacity" :message="transitionMessage"
-      :cancel-label="navigationTransition.active ? '取消跳转' : '取消进入试玩'" :fallback-href="arcadePopupBlocked ? siteLinks.game : undefined" @opened="cancelTransition" @cancel="cancelTransition" />
+      :cancel-label="navigationTransition.active ? '取消跳转' : sceneCancelLabel" :fallback-href="arcadePopupBlocked ? sceneDestination.url : undefined"
+      :fallback-label="`在新标签页打开${sceneDestination.label} ↗`" @opened="cancelTransition" @cancel="cancelTransition" />
     <TravelerTicket v-if="travelerOpen" :inert="pageTransition.active" @close="closeTraveler" @navigate="openDestination" />
   </main>
 </template>

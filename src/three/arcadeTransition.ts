@@ -1,5 +1,6 @@
 import { MathUtils, Mesh, MeshStandardMaterial, Vector3, type Object3D, type OrthographicCamera } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import type { SceneDestination } from '../data/stationBoardEntries'
 
 export interface ArcadeTransitionState {
   active: boolean
@@ -8,6 +9,7 @@ export interface ArcadeTransitionState {
   uiOpacity: number
   veilOpacity: number
   musicGain: number
+  destination?: SceneDestination
 }
 export const idleArcadeTransition = (): ArcadeTransitionState => ({
   active: false, phase: 'idle', elapsed: 0, uiOpacity: 1, veilOpacity: 0, musicGain: 1,
@@ -22,11 +24,15 @@ export function createArcadeTransition(camera: OrthographicCamera, controls: Orb
   const fromPosition = new Vector3(), fromTarget = new Vector3(), toTarget = new Vector3()
   let fromZoom = 1, toZoom = 1, previousDamping = true, previousEnabled = true
   const screens: { material: MeshStandardMaterial; intensity: number }[] = []
-  screen.traverse(object => {
-    if (object instanceof Mesh && object.material instanceof MeshStandardMaterial) {
-      screens.push({ material: object.material, intensity: object.material.emissiveIntensity })
-    }
-  })
+  function captureScreen(source: Object3D) {
+    screens.length = 0
+    source.traverse(object => {
+      if (object instanceof Mesh && object.material instanceof MeshStandardMaterial) {
+        screens.push({ material: object.material, intensity: object.material.emissiveIntensity })
+      }
+    })
+  }
+  captureScreen(screen)
   function publish() { onChange({ ...state }) }
   function reset() {
     if (state.active) {
@@ -39,8 +45,11 @@ export function createArcadeTransition(camera: OrthographicCamera, controls: Orb
   }
   return {
     get active() { return state.active },
-    start(center: Vector3) {
+    get destination() { return state.destination },
+    start(center: Vector3, destination?: SceneDestination, source: Object3D = screen) {
       if (state.active) return
+      // Each sign pulses its own content plane, while the arcade keeps its default screen.
+      captureScreen(source)
       reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       previousDamping = controls.enableDamping; previousEnabled = controls.enabled
       // Drain any residual orbit damping before taking the reversible snapshot.
@@ -48,7 +57,7 @@ export function createArcadeTransition(camera: OrthographicCamera, controls: Orb
       fromPosition.copy(camera.position); fromTarget.copy(controls.target); fromZoom = camera.zoom
       toTarget.copy(fromTarget).lerp(center, .78)
       toZoom = Math.min(controls.maxZoom, fromZoom * (host.clientWidth < 760 ? 1.18 : 1.32))
-      state = { ...idleArcadeTransition(), active: true, phase: 'settling' }; publish()
+      state = { ...idleArcadeTransition(), active: true, phase: 'settling', ...(destination ? { destination } : {}) }; publish()
     },
     update(dt: number) {
       if (!state.active) return false

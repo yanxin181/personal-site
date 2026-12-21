@@ -27,6 +27,8 @@ import { createArcadeTransition, type ArcadeTransitionState } from './arcadeTran
 import { siteLinks } from '../data/siteLinks'
 import { createTravelerBadge } from './travelerBadge'
 import { openExternalDestination } from '../externalNavigation'
+import { getStationBoardEntry, type StationBoardEntry } from '../data/stationBoardEntries'
+import { replaceStationBoardScreens } from './stationBoardScreens'
 
 const ARCADE_TRIAL_URL = siteLinks.game
 
@@ -77,6 +79,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   let interactions: StationInteractions | undefined, selectedInteraction: StationInteraction | undefined
   let travelerBadge: ReturnType<typeof createTravelerBadge> | undefined
   let pendingArcadeLaunch = false
+  let pendingBoardEntry: StationBoardEntry | undefined
   let navigationLocked = false, navigationControlsEnabled = true
   let arcadeTransition: ReturnType<typeof createArcadeTransition> | undefined
   let launchView: { following: boolean; overviewFraming: boolean; cameraTween: boolean } | undefined
@@ -164,6 +167,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     if (navigationLocked || arcadeTransition?.active) return
     if (!actor) return
     pendingArcadeLaunch = false
+    pendingBoardEntry = undefined
     selectedInteraction = undefined; interactions?.setActive()
     // Orthographic viewing rays are parallel: use the inverse camera direction,
     // rather than aiming at the camera position from the actor's screen offset.
@@ -176,6 +180,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     if (navigationLocked || arcadeTransition?.active) return
     if (!actor?.moveTo(point.destination, point.facing)) { feedback('暂时走不到这里，试试其他接触点'); return }
     pendingArcadeLaunch = point.id === 'arcade'
+    pendingBoardEntry = getStationBoardEntry(point.id)
     selectedInteraction = point; interactions?.setActive(point.id)
     clearTimeout(messageTimer); updatePath(); report('turning')
   }
@@ -213,6 +218,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     const ground = raycaster.intersectObject(navigation.floor, true).find(hit => hit.point.y >= .17 && hit.point.y <= .235)
     if (!ground || !actor.moveTo(ground.point)) { feedback('这里走不到，试试站台上的空地'); return }
     pendingArcadeLaunch = false
+    pendingBoardEntry = undefined
     selectedInteraction = undefined; interactions?.setActive()
     clearTimeout(messageTimer); updatePath(); report('turning')
   }
@@ -257,12 +263,14 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
       // A header destination supersedes any pending arcade launch. Keep the
       // current pose/path frozen so cancel can resume without a stale redirect.
       pendingArcadeLaunch = false; selectedInteraction = undefined; interactions?.setActive()
+      pendingBoardEntry = undefined
       interactions?.setHovered(); marker.visible = false; dots.count = 0
     } else controls.enabled = navigationControlsEnabled
   }
   function cancelArcadeTransition() {
     if (!arcadeTransition?.active) return
     arcadeTransition.cancel(); pendingArcadeLaunch = false
+    pendingBoardEntry = undefined
     selectedInteraction = undefined; interactions?.setActive()
     if (launchView) { following = launchView.following; overviewFraming = launchView.overviewFraming; cameraTween = launchView.cameraTween }
     launchView = undefined; pointerStart = undefined; report()
@@ -299,6 +307,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   function dispose() {
     if (disposed) return
     pendingArcadeLaunch = false
+    pendingBoardEntry = undefined
     disposed = true; cancelAnimationFrame(frame); clearTimeout(messageTimer); observer.disconnect()
     renderer.domElement.removeEventListener('pointerdown', onPointerDown)
     renderer.domElement.removeEventListener('pointermove', onPointerMove)
@@ -342,6 +351,7 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
     scene.add(station.scene)
     enhanceStationColor(station.scene)
     await replaceArcadeScreen(station.scene)
+    replaceStationBoardScreens(station.scene)
     arcadeTransition = createArcadeTransition(camera, controls, host, station.scene.getObjectByName('Arcade_Screen')!, onTransition)
     dusk = createStationDusk(scene, station.scene)
     // The old yellow portal and its outer accent are baked decorative meshes.
@@ -379,6 +389,21 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
       const step = Math.min(remaining, 1 / 60)
       actor!.update(step); remaining -= step
     }
+    // Signs consume their destination only after arrival and facing have settled.
+    // The unavailable resume remains a real walking target without opening a fake page.
+    if (!navigationLocked && pendingBoardEntry && selectedInteraction && actor!.state === 'idle'
+      && actor!.root.position.distanceTo(selectedInteraction.destination) < .03
+      && actor!.actions.Walk.getEffectiveWeight() < .05) {
+      const entry = pendingBoardEntry; pendingBoardEntry = undefined
+      if (!entry.destination) {
+        clearTimeout(messageTimer); lastState = actor!.state; report('idle', entry.unavailableMessage)
+      } else {
+        launchView = { following, overviewFraming, cameraTween }
+        following = false; overviewFraming = false; cameraTween = false
+        clearTimeout(messageTimer); pointerStart = undefined; interactions?.setHovered()
+        arcadeTransition!.start(selectedInteraction.surfaceCenter, entry.destination, scene.getObjectByName(entry.surface)!)
+      }
+    }
     // Wait for both arrival and the final turn. A canceled or obstructed path
     // must never launch the game; consume the intent before navigating once.
     if (!navigationLocked && pendingArcadeLaunch && selectedInteraction?.id === 'arcade' && actor!.state === 'idle'
@@ -415,7 +440,11 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
       // browsers cannot block it as a delayed popup; Back returns to the station.
       // The destination now opens separately; a fresh click is offered if the
       // browser blocks the popup after the character's delayed approach.
-      if (openExternalDestination(ARCADE_TRIAL_URL, '正在进入试玩')) cancelArcadeTransition()
+      const destination = arcadeTransition!.destination ?? { url: ARCADE_TRIAL_URL, message: '正在进入试玩' }
+      // A configured resume can be a local PDF. Resolve it before opening the
+      // blank tab, whose own URL cannot reliably resolve a relative asset path.
+      const url = new URL(destination.url, window.location.href).href
+      if (openExternalDestination(url, destination.message)) cancelArcadeTransition()
       else onArcadePopupBlocked()
     }
   }

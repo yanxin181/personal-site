@@ -13,8 +13,8 @@ export interface StationInteraction {
 
 const definitions = [
   { id: 'arcade', label: '游戏机', surface: 'Arcade_Screen', objects: ['Arcade_Body', 'Arcade_Controls', 'Arcade_Screen'] },
-  { id: 'portfolio', label: '作品展示牌', surface: 'Portfolio_Content', objects: ['Portfolio_Board', 'Portfolio_Content'] },
-  { id: 'info', label: '信息牌', surface: 'Info_Content', objects: ['Info_Sign', 'Info_Content'] },
+  { id: 'portfolio', label: 'GitHub入口', surface: 'Portfolio_Content', objects: ['Portfolio_Board', 'Portfolio_Content'] },
+  { id: 'info', label: '简历入口', surface: 'Info_Content', objects: ['Info_Sign', 'Info_Content'] },
 ]
 
 /** Visible, keyboard-accessible destinations tied to the actual display faces. */
