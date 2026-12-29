@@ -106,15 +106,16 @@ export async function createStationScene(host: HTMLElement, onStatus: (status: S
   scene.environment = environmentTarget.texture
   scene.environmentIntensity = .11
   environment.dispose(); pmrem.dispose()
-  scene.add(new HemisphereLight(0xa6baff, 0x88648b, .42), new AmbientLight(0xe1d9f0, .015))
-  const key = new DirectionalLight(0xffdeef, 1.2)
+  // A soft pink sky light and key light add atmosphere while retaining natural shadows.
+  scene.add(new HemisphereLight(0x1D1446, 0xD8B7DB, .82), new AmbientLight(0xDCA7E1, .215))
+  const key = new DirectionalLight(0xffbddd, 1.2)
   key.position.set(-5, 12, 8); key.castShadow = true
   key.shadow.mapSize.set(2048, 2048)
   Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: .5, far: 35 })
   key.shadow.normalBias = .025; key.shadow.bias = -.0002
   key.shadow.radius = 5; key.shadow.intensity = .56
   scene.add(key)
-  const fill = new DirectionalLight(0xa69bd8, .22); fill.position.set(7, 6, -5); scene.add(fill)
+  const fill = new DirectionalLight(0x1D1446, .42); fill.position.set(7, 6, -5); scene.add(fill)
   const roomLight = new PointLight(0xffbd78, 7, 5, 2); roomLight.position.set(-4, 1.6, 0); scene.add(roomLight)
   const shadow = new Mesh(new PlaneGeometry(100, 100), new ShadowMaterial({ opacity: .22 }))
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.485; shadow.receiveShadow = true; scene.add(shadow)

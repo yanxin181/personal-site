@@ -3,7 +3,7 @@ import { siteLinks } from '../data/siteLinks'
 import NavigationOrnaments from './NavigationLineOrnaments.vue'
 import SiteNavIcon from './SiteNavIcon.vue'
 import { isExternalDestination } from '../externalNavigation'
-defineProps<{ active?: 'journey'; locked?: boolean }>()
+defineProps<{ active?: 'journey' | 'resume'; locked?: boolean }>()
 const emit = defineEmits<{ navigate: [event: MouseEvent, url: string, message: string] }>()
 </script>
 
@@ -16,7 +16,7 @@ const emit = defineEmits<{ navigate: [event: MouseEvent, url: string, message: s
     <nav class="primary-nav" aria-label="主导航" :inert="locked">
       <NavigationOrnaments />
       <a :href="siteLinks.game" target="_blank" rel="noopener noreferrer" @click="emit('navigate', $event, siteLinks.game, '正在进入试玩')"><SiteNavIcon name="game"/>玩游戏</a>
-      <a v-if="siteLinks.resume" :href="siteLinks.resume" :target="isExternalDestination(siteLinks.resume) ? '_blank' : undefined" :rel="isExternalDestination(siteLinks.resume) ? 'noopener noreferrer' : undefined" @click="emit('navigate', $event, siteLinks.resume, '正在打开简历')"><SiteNavIcon name="resume"/>简历</a>
+      <a v-if="siteLinks.resume" :href="siteLinks.resume" :aria-current="active === 'resume' ? 'page' : undefined" :target="isExternalDestination(siteLinks.resume) ? '_blank' : undefined" :rel="isExternalDestination(siteLinks.resume) ? 'noopener noreferrer' : undefined" @click="emit('navigate', $event, siteLinks.resume, '正在打开简历')"><SiteNavIcon name="resume"/>简历</a>
       <button v-else disabled title="简历整理中" aria-label="简历（整理中）"><SiteNavIcon name="resume"/>简历</button>
       <a :href="siteLinks.github" target="_blank" rel="noopener noreferrer" @click="emit('navigate', $event, siteLinks.github, '正在打开 GitHub')"><SiteNavIcon name="github"/>GitHub</a>
       <a href="/journey" :aria-current="active === 'journey' ? 'page' : undefined" @click="emit('navigate', $event, '/journey', '正在打开旅途记录')"><SiteNavIcon name="journey"/>旅途记录</a>

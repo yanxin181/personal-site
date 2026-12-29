@@ -1,0 +1,400 @@
+html:has(.resume-page) {
+  scroll-behavior: smooth;
+  background: #113685;
+}
+
+.resume-page {
+  --ink: #081e56;
+  --gold: #c78a24;
+  --serif: Georgia, 'Songti SC', 'STSong', SimSun, serif;
+  --bar: 72px;
+  --page-bottom: 86px;
+  --paper-bottom: min(5vw, 90px);
+  --sheet: clamp(630px, 63vw, 1030px);
+  --gutter: clamp(44px, 5vw, 82px);
+  --left: calc((100% - var(--sheet)) / 2 - min(2vw, 36px));
+  --sky: url('/textures/resume/sky.webp') center top / 100% 100vh no-repeat;
+  isolation: isolate;
+  min-width: 910px;
+  padding-block: calc(var(--bar) + min(3.35vw, 60px)) var(--page-bottom);
+}
+
+.resume-page::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: #103794 var(--sky);
+}
+
+/* 只在简历页替换装饰，保留全站导航的链接、语义与操作区域。 */
+.resume-page .topbar {
+  position: fixed;
+  height: var(--bar);
+  padding-block: 16px 0;
+  z-index: 5;
+  /* 延续同一片天空，遮住滚入顶栏的正文。 */
+  background: linear-gradient(#061c5ab0, #061c5ab0), #103794 var(--sky);
+  border-bottom: 1px solid #f5d792;
+  pointer-events: auto;
+}
+.resume-page .primary-nav {
+  min-height: 60px;
+  padding-block: 7px 9px;
+  margin-top: -5px;
+}
+.resume-page .primary-nav a[aria-current="page"] { color: #f4d893 }
+
+/* 信纸字体仅用于正文和章节导航，顶部沿用站点字体。 */
+.letter, .resume-nav {
+  /* 只缩放独立字号，使用 em 的子元素随父级缩放一次。 */
+  --text-scale: .7;
+  font-family: var(--serif);
+  /* Windows 上部分宋体只有常规字重，允许合成粗体保留标题层次。 */
+  font-synthesis: weight;
+}
+
+/* 纸面单独错切，正文始终水平。保留纸张首尾，纵向平铺中段避免长页面拉长纸张纤维。 */
+.letter {
+  color: var(--ink);
+  position: relative;
+  isolation: isolate;
+  width: var(--sheet);
+  margin-left: var(--left);
+  padding: min(2.8vw, 50px) var(--gutter) var(--paper-bottom);
+  font-size: calc(clamp(16px, 1.22vw, 21px) * var(--text-scale));
+}
+.letter::before, .letter::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset-inline: -2%;
+  top: calc(var(--sheet) * -.038);
+  bottom: calc(var(--sheet) * -.026);
+  border: solid transparent;
+  border-width: calc(var(--sheet) * .084) 0;
+  border-image: url('/textures/resume/paper.webp') 84 0 fill stretch round;
+  transform-origin: top center;
+}
+.letter::before {
+  z-index: -2;
+  transform: translate(-6.6%, 16px) skew(1.1deg, -4.8deg);
+  filter: brightness(.94) sepia(.1) drop-shadow(4px 10px 12px #030e334d);
+}
+.letter::after {
+  z-index: -1;
+  transform: skew(-.42deg, 1.7deg);
+  filter: drop-shadow(2px 6px 7px #4c2e2359);
+}
+.letter :is(h1, h2, h3, h4, p, ul, ol) { margin: 0 }
+.letter :is(ul, ol) { list-style: none; padding: 0 }
+.letter [id] { scroll-margin-top: calc(var(--bar) + 20px) }
+.letter #intro { scroll-margin-top: calc(var(--bar) + 120px) }
+.letter #education { scroll-margin-top: calc(var(--bar) + 10px) }
+.letter p { line-height: 1.85; color: #243353; -webkit-text-stroke: .012em }
+.letter-hero { position: relative; letter-spacing: .045em }
+.letter-postage {
+  position: absolute;
+  right: 0;
+  top: 45%;
+  width: 22.4%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+/* 只有票面倾斜，邮戳和星星留在信纸的坐标系里。 */
+.letter-postage img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 640 / 729;
+  transform: rotate(9deg);
+  filter: drop-shadow(2px 5px 5px #693c2538);
+}
+.postage-stars { position: absolute; left: -36%; top: 18%; width: 25%; color: var(--gold) }
+.postmark { position: absolute; left: -39%; bottom: -12%; width: 81%; color: #323e84c9 }
+.letter .hello { font-size: 1.24em; color: inherit; line-height: 1.45 }
+.letter h1 {
+  display: flex;
+  align-items: center;
+  font-size: 3.24em;
+  letter-spacing: .06em;
+  line-height: 1.25;
+  margin-block: .24em .32em;
+}
+.letter h1 span {
+  position: relative;
+  font-size: .52em;
+  font-weight: 500;
+  letter-spacing: .045em;
+  border-left: 1px solid var(--gold);
+  padding-left: .9em;
+  margin-left: .8em;
+}
+.letter h1 span::after {
+  content: '';
+  position: absolute;
+  inset: 92% -10% auto 11%;
+  height: .25em;
+  background: #917dd8ad;
+  transform: rotate(-1deg);
+  clip-path: polygon(0 50%, 8% 24%, 6% 35%, 45% 5%, 81% 14%, 78% 5%, 99% 30%, 92% 43%, 100% 55%, 81% 88%, 89% 73%, 49% 82%, 80% 55%, 52% 45%, 12% 90%, 18% 69%, 1% 100%);
+}
+.letter .hero-copy {
+  /* 文案自然换行时避开票面左下的邮戳。 */
+  max-width: 67%;
+  font-size: min(1.33em, 1.32vw);
+  line-height: 1.66;
+  letter-spacing: .02em;
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 2em;
+  margin-top: .85em;
+  font-size: 1.18em;
+}
+.hero-actions :is(a, button) {
+  display: inline-flex;
+  gap: .72em;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  min-height: max(44px, 2.95em);
+  transition: transform .2s, color .2s;
+}
+.hero-actions svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  width: 1.32em;
+  height: 1.32em;
+}
+.hero-actions .brush-mask { position: absolute; width: 0; height: 0; pointer-events: none }
+.hero-actions .resume-download {
+  display: inline-grid;
+  padding: 0;
+  border: 0;
+  margin-left: -.18em;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+.download-label {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  display: flex;
+  gap: .72em;
+  align-items: center;
+  justify-content: center;
+  min-width: 12.8em;
+  padding: 0 1.35em;
+  pointer-events: none;
+}
+.download-label.paint {
+  mask: url(#download-paint);
+  background: url('/textures/resume/brush.webp') center / 100% 150% no-repeat;
+  color: #fff7e6;
+}
+.download-label svg { stroke-width: 2.6 }
+.download-label.paint svg { color: #ffdb86 }
+.resume-download:disabled { cursor: not-allowed; opacity: .9; filter: saturate(.72) }
+.download-label small { font-size: .75em; font-weight: 400 }
+.download-label.paint small { color: #ffe4a9 }
+.resume-mail { color: var(--ink); font-size: 1.12em }
+.resume-mail svg { color: #c0821d; stroke-width: 1.55 }
+.resume-mail span { border-bottom: 1px solid currentColor; padding-block: .1em }
+.resume-mail:hover { color: #86510c; transform: translateY(-2px) }
+.hero-actions a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+.star-rule { width: 104%; margin: 1.25em -2% .8em; height: 1.4em; display: block; fill: var(--gold) }
+.letter h2 { font-size: 2em; letter-spacing: .08em; line-height: 1.35 }
+.letter-section h2::before {
+  content: '';
+  position: absolute;
+  width: 1em;
+  height: 1em;
+  margin: .14em 0 0 -1.38em;
+  background: linear-gradient(115deg, #f8ca51, #bf7c10);
+}
+.letter h3 { font-size: 1.32em; margin-bottom: .36em; line-height: 1.4 }
+.letter h4 { font-size: 1.1em; line-height: 1.6; margin-bottom: .25em }
+.letter time { display: block; margin-top: .6em; color: #805924; font-size: .85em; letter-spacing: .05em }
+
+/* 合并后，原「其他项目」书签指向「项目作品」，沿用同一页末留白。 */
+/* 高屏上也给最后一节留出独立的滚动落点，避免「其他项目」提前触发页末选中。 */
+.letter-ending {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: calc(100vh - var(--bar) - var(--page-bottom) - var(--paper-bottom));
+}
+.letter-section + .letter-section, .letter-ending, .contact-section {
+  border-top: 1px solid #ba873994;
+  margin-top: 2.5em;
+  padding-top: 2.25em;
+}
+.letter-section + .letter-section h2, .letter-ending .letter-section h2 { margin-bottom: .76em }
+.strength-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.35em 2.2em }
+.letter #strengths { margin: 1.6em 0 1em }
+.strength-grid article { border-top: 1px dashed #ad844c99; padding-top: .8em }
+.contact-section { text-align: center }
+.contact-section h2 { font-size: 1.6em }
+.contact-section p { margin-block: .8em }
+.contact-links { display: flex; justify-content: center; gap: 2em }
+.contact-links a { color: #193c85; padding: .4em 0; border-bottom: 1px solid var(--gold); text-decoration: none }
+.contact-links a:hover { color: #835616 }
+.signature { font-size: .9em; margin-top: 2em; letter-spacing: .15em }
+.signature span { margin-inline: .4em; color: var(--gold) }
+
+/* 与纸张共用定位基准，超宽窗口下导航也紧靠纸边。 */
+.resume-nav {
+  --row: clamp(36px, min(2.9vw, 6vh), 46px);
+  position: fixed;
+  top: 49.5%;
+  transform: translateY(-50%);
+  left: calc(var(--left) + var(--sheet) + min(1.65vw, 28px));
+  width: clamp(142px, 12vw, 200px);
+  font-size: calc(clamp(16px, 1.29vw, 22px) * var(--text-scale));
+  letter-spacing: .05em;
+  color: #fffbec;
+  text-shadow: 0 2px 5px #061948;
+  font-weight: 500;
+  -webkit-text-stroke: .015em;
+}
+.planet { position: absolute; width: 50%; color: #ffe6ae; pointer-events: none; overflow: visible }
+.planet.start { top: -1.56em; left: 0 }
+.planet.end { bottom: -1.96em; right: 0; transform: rotate(180deg) }
+.resume-nav a, .nav-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--row);
+  padding-left: 30%;
+  color: inherit;
+  transition: color .2s;
+  text-decoration: none;
+}
+.resume-nav a:is(:hover, :focus-visible, [aria-current]) { color: #ffda75 }
+.resume-nav a:focus-visible { outline: 1px dashed #ffe3a0; outline-offset: 1px }
+.resume-nav .nav-marker {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--active-index) * 100%));
+  transition: transform .38s cubic-bezier(.22,.75,.21,1);
+}
+/* 共用一颗移动星标，悬停星标单独绘制，避免鼠标移出后丢失阅读位置。 */
+.nav-marker::before, .resume-nav a::before {
+  content: '';
+  position: absolute;
+  left: 19%;
+  width: 1.35em;
+  height: 1.35em;
+  background: radial-gradient(#fff5ae, #ffcb47 54%, #fff3ae);
+  transform: translateX(-50%);
+}
+.nav-marker { filter: drop-shadow(0 0 .24em #ffd14a) drop-shadow(0 0 .42em #ffb32991) }
+.resume-nav a::before {
+  opacity: 0;
+  transform: translateX(-50%) scale(.2);
+  transition: opacity .18s, transform .2s;
+}
+.resume-nav a:not([aria-current]):is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: translateX(-50%) scale(.72);
+}
+.letter-section h2::before, .nav-marker::before, .resume-nav a::before {
+  clip-path: polygon(50% 0, 56% 25%, 62% 38%, 75% 44%, 100% 50%, 75% 56%, 62% 62%, 56% 75%, 50% 100%, 44% 75%, 38% 62%, 25% 56%, 0 50%, 25% 44%, 38% 38%, 44% 25%);
+}
+@media (max-width: 1180px) {
+  .letter::before { transform: translate(-6.6%, 16px) skew(.84deg, -4.8deg) }
+}
+@media (max-width: 1100px) {
+  .resume-page { --left: calc((100% - var(--sheet) - 66px) / 2) }
+  .letter h2 { font-size: 1.7em }
+}
+/* 窄屏没有独立的右侧星空区域，原章节链接和跟随星标一起移到视口底部。 */
+@media (max-width: 959px) {
+  .resume-page {
+    --sheet: min(90vw, 740px);
+    --gutter: 6vw;
+    --left: calc((100% - var(--sheet)) / 2);
+    --page-bottom: calc(100px + env(safe-area-inset-bottom));
+    --paper-bottom: 40px;
+    min-width: 0;
+    overflow-x: clip;
+    padding-top: calc(var(--bar) + 50px);
+  }
+  .letter { font-size: 12px }
+  /* 长信纸在窄屏上更高，去掉横向错切以免底部纸边移到正文里。 */
+  .letter::before { transform: translate(-1.6%, 9px) skewY(-2.5deg) }
+  .letter::after { transform: skewY(1.2deg) }
+  .resume-nav {
+    display: flex;
+    inset: auto 0 0;
+    z-index: 4;
+    transform: none;
+    width: 100%;
+    --row: 50px;
+    padding-bottom: env(safe-area-inset-bottom);
+    font-size: clamp(12px, 3.3vw, 15px);
+    background: linear-gradient(#061c5aa8, #061c5ac9), #103794 var(--sky);
+    background-position: bottom;
+    border-top: 1px solid #f5d792;
+  }
+  .resume-nav .planet { display: none }
+  .resume-nav a, .resume-nav .nav-marker { width: 25%; padding: 0; justify-content: center }
+  .resume-nav .nav-marker { transform: translateX(calc(var(--active-index) * 100%)) }
+  .nav-marker::before, .resume-nav a::before { left: 50%; top: 1px; width: .86em; height: .86em }
+  .letter .hero-copy { font-size: 1.26em }
+}
+@media (max-width: 760px) {
+  .resume-page { --bar: 100px; padding-top: calc(var(--bar) + 36px) }
+  .resume-page .topbar { padding: 7px 12px 0; gap: 0; justify-content: center }
+  .resume-page .primary-nav { margin: 0; min-height: 0; padding-block: 0 }
+  .resume-page .brand-caption { margin-top: 2px }
+}
+@media (max-width: 659px) {
+  .resume-page { --sheet: 92vw; --gutter: 6.5vw }
+  .letter { padding-top: 22px; font-size: clamp(12px, 3.3vw, 14px) }
+  .letter h2 { font-size: 1.56em }
+  .letter-section h2::before { width: .78em; height: .78em; margin: .24em 0 0 -1em }
+  .letter h1 { font-size: 2.1em; flex-direction: column; align-items: flex-start; gap: .3em }
+  .letter h1 span { border: none; padding: 0; margin-left: 0; font-size: .66em }
+  .letter-postage { top: 3%; width: 26%; right: 5%; transform: none }
+  .letter .hero-copy { max-width: none; margin-top: 1.4em; font-size: 1.1em }
+  .hero-actions { gap: .8em; font-size: 1em }
+  .hero-actions .download-label { min-width: 0; padding-inline: .55em; gap: .38em }
+  .resume-mail { font-size: 1em }
+  .letter .school { display: flex; flex-wrap: wrap; gap: .4em 1em }
+  .letter .school time { flex-basis: 100%; margin: 0 }
+  .letter .school h3 { font-size: 1.38em }
+  .letter .school span { font-size: 1.03em }
+  /* 原路线按双列定位，空间不足时让长奖项自然换行，保留原按钮、预览和相册。 */
+  .letter .growth-map { height: auto }
+  .letter .growth-map .route { display: none }
+  #education .growth-map ol li { position: relative; inset: auto; width: 100%; max-width: none; margin-block: 1.2em }
+  .letter .growth-map ol li p { text-wrap: pretty }
+  .letter .growth-map h4 span::after { display: none }
+  .letter .growth-map .snapshot:not(.show-certificate) { --card: min(136px, 32vw) }
+  .letter .strength-grid { grid-template-columns: 1fr }
+}
+@media (max-width: 480px) {
+  /* 给旋转的相纸留出两侧空间，允许长奖项换行，避免最外侧的照片和文字被裁掉。 */
+  #education .spread { padding-inline: 4vw }
+  #education .keepsake { min-width: 0; padding-inline: 1.6vw }
+  #education .keepsake :is(img, .painting) { max-width: 100%; margin-inline: auto }
+  #education .keepsake span { white-space: normal; text-wrap: balance; font-size: clamp(12px, 3.3vw, 14px) }
+}
+@media (pointer: coarse) {
+  /* 系统点按高亮可能滞留在刚打开的相册上，改由被按下的按钮自身反馈。 */
+  #education :is(.growth-map, .album) button { -webkit-tap-highlight-color: transparent }
+  #education :is(.growth-map, .album) button:active { opacity: .7 }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.resume-page) { scroll-behavior: auto }
+  .resume-nav .nav-marker, .resume-nav a, .resume-nav a::before, .hero-actions a { transition: none }
+  .hero-actions a:hover { transform: none }
+}

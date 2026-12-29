@@ -42,7 +42,7 @@ export function createStationDusk(scene: Scene, station: Object3D) {
   }
   const root = new Group(); root.name = 'StationWarmLight'
   // Preserve a warm focal area on the platform as the overall exposure falls.
-  const windowLight = new PointLight('#ffc17e', 2, 4.5, 2)
+  const windowLight = new PointLight('#FCFDBA', 2, 4.5, 2)
   windowLight.position.set(-3.8, 1.48, 1); root.add(windowLight)
   const lanternLight = new PointLight('#ffbd73', 33, 4.6, 2)
   lanternLight.position.set(.15, 2.72, -1.2); root.add(lanternLight)
