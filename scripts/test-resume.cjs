@@ -6,7 +6,7 @@ const path = require('node:path')
 const base = process.env.RESUME_URL || 'http://127.0.0.1:5173/resume'
 const output = process.env.RESUME_OUTPUT || path.resolve(__dirname, '../../output/resume')
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const anchors = ['intro', 'education', 'projects', 'experience']
+const anchors = ['intro', 'education', 'projects', 'experience', 'strengths']
 
 async function checkProjects(page, mobile = false) {
   const names = ['智能掌柜', '问数', '魔法城堡']
@@ -64,8 +64,13 @@ async function checkProjects(page, mobile = false) {
       assert.equal(await trial.getAttribute('href'), await page.locator('.primary-nav a', { hasText: '玩游戏' }).getAttribute('href'))
       assert.equal(await trial.getAttribute('target'), '_blank')
       assert.equal(await reader.locator('.castle-case h5').count(), 3)
-      assert.equal(await reader.locator('video').count(), 4)
-      assert.ok(await reader.locator('video').evaluateAll(videos => videos.every(v => v.muted && v.paused)))
+      assert.equal(await reader.locator('video, .replay').count(), 0)
+      assert.equal(await reader.getByRole('button', { name: /播放|暂停/ }).count(), 0)
+      const pictures = reader.locator('.castle-intro img, .castle-case img')
+      assert.deepEqual(await pictures.evaluateAll(images => Promise.all(images.map(async img => {
+        await img.decode()
+        return img.src.split('/').pop()
+      }))), ['intro.jpg', 'comic.webp', 'dice.jpg', 'early.jpg', 'late.jpg'])
     }
     assert.ok(await modal.evaluate(el => el.matches(':modal') && el.contains(document.activeElement)))
     assert.equal(await reader.evaluate(el => el.scrollTop), 0)
@@ -265,26 +270,20 @@ async function checkProjects(page, mobile = false) {
       await verify(1)
       await page.keyboard.press('Escape')
     } else {
-      await reader.locator('.tornado img').evaluate(img => img.decode())
-      // 同一个按钮同时控制两段战斗实录，不能只更新文字、让其中一段停在封面。
-      const checkClip = async scene => {
-        const replay = modal.locator('.replay.' + scene)
-        await replay.click()
-        await page.waitForFunction(selector => [...document.querySelectorAll(selector)]
-          .every(v => !v.paused && v.currentTime > 0), '.replay.' + scene + ' video', { timeout: 5000 })
-        await replay.click()
-        assert.ok(await replay.locator('video').evaluateAll(videos => videos.every(v => v.paused)))
-      }
-      await checkClip('intro')
       await advance()
       if (!mobile) await screenshot('castle-comic')
-      await checkClip('dice')
-      await checkClip('battle')
+      // 旧版实录的验收要求保留在此，静态版改为检查强化前后的图注及并排位置。
+      // 同一个按钮同时控制两段战斗实录，不能只更新文字、让其中一段停在封面。
+      assert.deepEqual(await reader.locator('.battle figcaption').allTextContents(),
+        ['开局 · 单发攻击', '强化后 · 火力全开'])
+      const [early, late] = await reader.locator('.battle img').evaluateAll(images =>
+        images.map(img => img.getBoundingClientRect().toJSON()))
+      assert.ok(early.top === late.top && early.right < late.left && early.width > 0)
       await reader.evaluate(el => { el.scrollTop = el.scrollHeight })
       await backToStart.waitFor()
       if (!mobile) await screenshot('castle-battle')
       await modal.getByRole('button', { name: '关闭项目信件' }).click()
-      await reader.locator('video').first().waitFor({ state: 'detached' })
+      await reader.locator('.castle-case').waitFor({ state: 'detached' })
     }
     await modal.waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => scrollY), original)
@@ -314,40 +313,44 @@ async function checkProjects(page, mobile = false) {
   console.log('Passed project cards, letters, switching, dismissal and scroll restoration', page.viewportSize())
 }
 
-const sketchTopics = ['ocr', 'export', 'reminder', 'invoice', 'store', 'checkout']
 async function checkExperience(page) {
   const section = page.locator('#experience')
-  const notes = section.locator('.work-notes button.note-entry')
-  const topics = [/OCR/i, /导出/, /审批/, /发票/, /门店/, /购物车/]
-  assert.equal(await notes.count(), sketchTopics.length)
+  const notes = section.locator('.work-notes .note-entry')
+  const topics = [
+    '搭建统一待办中心', '完善发票 OCR 纠错流程', '完善批量操作与数据导出机制',
+    '优化订单结算体验', '完善角色权限与消息通知策略', '优化优惠券选择与使用体验',
+  ]
+  assert.equal(await notes.count(), topics.length)
   for (const [i, note] of (await notes.all()).entries()) {
     assert.ok(await note.isVisible())
-    assert.match(await note.innerText(), topics[i])
+    assert.equal(await note.locator('.folio').textContent(), String(i + 1).padStart(2, '0') + '｜')
+    assert.equal(await note.locator('h4').innerText(), topics[i])
   }
-  assert.match(await notes.last().innerText(), /优惠券/)
-  const checkSketch = async i => {
-    await section.locator('.note-sketch[data-case="' + sketchTopics[i] + '"]').waitFor({ timeout: 3000 })
-    assert.equal(await section.locator('.note-sketch').count(), 1)
-    assert.deepEqual(await notes.evaluateAll(items => items.map(item => item.getAttribute('aria-pressed'))),
-      sketchTopics.map((_, index) => String(index === i)))
-  }
+  assert.deepEqual(await notes.locator('p strong').allTextContents(), ['8 类待办任务', '9+ 个业务列表'])
+  assert.match(await notes.nth(2).innerText(), /批量审核.*当前筛选条件的全部数据.*选中项.*保留勾选/)
+  assert.match(await notes.nth(3).innerText(), /加载反馈.*门店标识.*最新购物车数据/)
+  assert.match(await notes.nth(4).innerText(), /审批权限.*通过或驳回.*申请人/)
+  assert.match(await notes.last().innerText(), /单选切换.*取消使用.*无可用优惠券时保留入口/)
 
-  await checkSketch(0)
-  await notes.first().focus()
-  const top = await page.evaluate(() => scrollY)
-  await page.keyboard.press('Tab')
-  await checkSketch(1)
-  assert.equal(await page.evaluate(() => scrollY), top)
-  for (let i = 2; i < sketchTopics.length; i++) {
-    await notes.nth(i).hover()
-    await checkSketch(i)
-  }
-  await page.mouse.move(100, 240)
-  await checkSketch(5)
+  // 旧版交互测试记录。新版条目只用于阅读，检查没有遗留的切换入口。
   // 单独触发点击，避免悬停或聚焦提前选中目标，掩盖点击失效。
-  await notes.first().evaluate(button => button.click())
-  await checkSketch(0)
-  console.log('Passed six internship notes, keyboard navigation, hover persistence and click')
+  assert.equal(await section.locator('.work-notes button, .work-notes [aria-pressed], .hint').count(), 0)
+  assert.equal(await section.locator('.note-sketch').count(), 1)
+  const sketch = notes.nth(1).locator('.note-sketch[data-case="ocr"]')
+  assert.ok(await sketch.isVisible())
+  assert.match(await sketch.locator('svg').textContent(), /168\.00.*186\.00/s)
+
+  const width = (await notes.first().boundingBox()).width
+  for (const [i, note] of (await notes.all()).entries()) {
+    const body = await note.locator('p').boundingBox()
+    if (i !== 1) {
+      assert.ok(body.width > width * .85, 'Expected a full-width entry at ' + i)
+      continue
+    }
+    const figure = await sketch.boundingBox()
+    if (page.viewportSize().width <= 720) assert.ok(figure.y >= body.y + body.height)
+    else assert.ok(figure.x >= body.x + body.width)
+  }
 }
 
 async function checkResume() {
@@ -613,13 +616,17 @@ async function checkResume() {
 
     await page.emulateMedia({ reducedMotion: 'reduce' })
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
-    await links.last().click()
+    await page.locator('.resume-nav a[href="#experience"]').click()
     await checkActive('experience')
     await checkExperience(page)
+    await links.last().click()
+    await checkActive('strengths')
+    assert.equal(await page.locator('#experience + #strengths > h2').innerText(), '匹配优势')
+    assert.equal(await page.locator('#strengths article > h3').count(), 4)
     await links.first().click()
     await download.hover()
     assert.equal(await hasStroke(), 0)
-    for (const [width, height] of [[1024, 768], [1280, 720], [1280, 1024], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
+    for (const [width, height] of [[1024, 768], [1080, 1920], [1280, 720], [1280, 1024], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
       await page.setViewportSize({ width, height })
       assert.ok(await page.locator('.stamp-question').evaluateAll(items =>
         items.every(el => el.offsetTop === items[0].offsetTop)), 'Project questions misaligned at ' + width)
@@ -642,11 +649,12 @@ async function checkResume() {
         const top = (await page.locator('#' + id).boundingBox()).y
         assert.ok(top >= (await page.locator('.topbar').boundingBox()).height, id + ' obscured by header')
         await page.mouse.move(100, 240)
+        if (id === 'experience') await checkExperience(page)
         if (width === 1440) await capture(id)
       }
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-      await checkActive('experience')
-      console.log(width, 'all four anchors and end of page passed')
+      await checkActive('strengths')
+      console.log(width, 'all five anchors and end of page passed')
     }
 
     await page.goto(base + '/#projects', { waitUntil: 'networkidle' })
@@ -660,23 +668,14 @@ async function checkResume() {
     phone.on('response', res => { if (res.status() >= 400) errors.push(res.url()) })
     await phone.goto(base + '#projects', { waitUntil: 'networkidle' })
     await checkProjects(phone, true)
+    // 旧版切换场景现由 checkExperience 的图文位置检查覆盖。
     // 单列切换会挪动整张草图，检查上一个问题收起后新标题依然可见。
-    await phone.locator('.resume-nav a[href="#experience"]').tap()
-    for (const [index, id] of sketchTopics.entries()) {
-      const entry = phone.locator('.note-entry').nth(index)
-      await entry.evaluate(el => el.scrollIntoView({ block: 'center' }))
-      await entry.tap()
-      const sketch = phone.locator('.note-sketch[data-case="' + id + '"]')
-      await sketch.waitFor({ timeout: 3000 })
-      const rect = await entry.boundingBox()
-      assert.ok(rect.y >= (await phone.locator('.topbar').boundingBox()).height)
-      assert.ok((await sketch.boundingBox()).y >= rect.y + rect.height)
-    }
     for (const [width, height] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390]]) {
       await phone.setViewportSize({ width, height })
       for (const id of anchors) {
         await phone.locator('.resume-nav a[href="#' + id + '"]').tap()
         await phone.waitForFunction(anchor => document.querySelector('.resume-nav [aria-current]').hash === '#' + anchor, id, { timeout: 3000 })
+        if (id === 'experience') await checkExperience(phone)
         assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth === innerWidth && !scrollX))
         assert.ok((await phone.locator('#' + id).boundingBox()).y >= (await phone.locator('.topbar').boundingBox()).height - 1)
       }

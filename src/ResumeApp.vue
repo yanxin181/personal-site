@@ -11,6 +11,7 @@ const sections = [
   { id: 'education', label: '教育与成长' },
   { id: 'projects', label: '项目作品' },
   { id: 'experience', label: '实习经历' },
+  { id: 'strengths', label: '匹配优势' },
 ]
 const active = ref(0)
 
@@ -174,13 +175,15 @@ onUnmounted(() => {
         <section id="experience" class="letter-section">
           <h2>实习经历</h2>
           <ResumeExperience />
+        </section>
 
-          <h3 id="strengths">匹配优势</h3>
+        <section id="strengths" class="letter-section">
+          <h2>匹配优势</h2>
           <div class="strength-grid">
-            <article><h4>理解用户与流程</h4><p>从使用场景出发梳理功能、边界和异常反馈，关注产品能否顺畅地解决问题。</p></article>
-            <article><h4>理解 AI 能力边界</h4><p>具备 RAG、多轮对话和工具调用实践，关注检索质量、模型回答与可靠性。</p></article>
-            <article><h4>用评测推动迭代</h4><p>把问题转化为可复现的测试场景，通过指标、案例复盘和验证持续优化。</p></article>
-            <article><h4>连接产品与技术</h4><p>具备前端与 AI 应用开发经验，能够与研发讨论方案，推动产品落地。</p></article>
+            <article><h3>理解用户与流程</h3><p>从使用场景出发梳理功能、边界和异常反馈，关注产品能否顺畅地解决问题。</p></article>
+            <article><h3>理解 AI 能力边界</h3><p>具备 RAG、多轮对话和工具调用实践，关注检索质量、模型回答与可靠性。</p></article>
+            <article><h3>用评测推动迭代</h3><p>把问题转化为可复现的测试场景，通过指标、案例复盘和验证持续优化。</p></article>
+            <article><h3>连接产品与技术</h3><p>具备前端与 AI 应用开发经验，能够与研发讨论方案，推动产品落地。</p></article>
           </div>
         </section>
 
@@ -196,7 +199,7 @@ onUnmounted(() => {
       </div>
     </main>
 
-    <nav class="resume-nav" aria-label="简历章节导航">
+    <nav class="resume-nav" aria-label="简历章节导航" :style="{ '--section-count': sections.length }">
       <svg v-for="corner in ['start', 'end']" :key="corner" :class="['planet', corner]" viewBox="0 0 154 112" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <path d="M20 32Q-6 59 5 110Q-4 58 20 32M45 16L84 18M93 18Q128 18 153 11Q127 19 93 18" stroke-width=".9"/>
         <circle cx="30" cy="17" r="14"/>

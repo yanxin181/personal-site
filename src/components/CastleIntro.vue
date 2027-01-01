@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { siteLinks } from '../data/siteLinks'
-import CastleReplay from './CastleReplay.vue'
 
 defineProps<{ question: string }>()
 </script>
@@ -8,7 +7,8 @@ defineProps<{ question: string }>()
 <template>
   <section class="castle-intro" aria-labelledby="castle-question">
     <div class="cinema">
-      <CastleReplay scene="intro" />
+      <img src="/textures/resume/castle/intro.jpg" width="608" height="292"
+           alt="公主手持法杖，独自面对比她高出数倍的恶龙。">
     </div>
     <div class="story">
       <div>
@@ -46,6 +46,7 @@ defineProps<{ question: string }>()
   border-radius: .8em;
   box-shadow: 0 2px 7px #56302228, 0 0 0 1px #b5814c25;
 }
+.cinema img { display: block; width: 100%; height: auto; border-radius: .45em }
 .cinema::before, .cinema::after {
   content: '';
   position: absolute;

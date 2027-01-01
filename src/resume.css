@@ -227,7 +227,8 @@ html:has(.resume-page) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: calc(100vh - var(--bar) - var(--page-bottom) - var(--paper-bottom));
+  /* 高屏能同时容纳两节时，给实习锚点的顶距和继续滚动到匹配优势留出空间。 */
+  min-height: calc(100vh - var(--bar) - var(--page-bottom) - var(--paper-bottom) + 8em);
 }
 .letter-section + .letter-section, .letter-ending, .contact-section {
   border-top: 1px solid #ba873994;
@@ -236,8 +237,8 @@ html:has(.resume-page) {
 }
 .letter-section + .letter-section h2, .letter-ending .letter-section h2 { margin-bottom: .76em }
 .strength-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.35em 2.2em }
-.letter #strengths { margin: 1.6em 0 1em }
 .strength-grid article { border-top: 1px dashed #ad844c99; padding-top: .8em }
+.strength-grid p { text-wrap: balance }
 .contact-section { text-align: center }
 .contact-section h2 { font-size: 1.6em }
 .contact-section p { margin-block: .8em }
@@ -345,7 +346,7 @@ html:has(.resume-page) {
     border-top: 1px solid #f5d792;
   }
   .resume-nav .planet { display: none }
-  .resume-nav a, .resume-nav .nav-marker { width: 25%; padding: 0; justify-content: center }
+  .resume-nav a, .resume-nav .nav-marker { width: calc(100% / var(--section-count)); padding: 0; justify-content: center }
   .resume-nav .nav-marker { transform: translateX(calc(var(--active-index) * 100%)) }
   .nav-marker::before, .resume-nav a::before { left: 50%; top: 1px; width: .86em; height: .86em }
   .letter .hero-copy { font-size: 1.26em }

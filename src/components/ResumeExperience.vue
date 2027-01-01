@@ -1,46 +1,36 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
 import WorkSketch from './WorkSketch.vue'
 
 // 问题和处理方式一直留在信纸上。草图只补充操作示例，快速浏览时也能读完六段经历。
 const notes = [
   {
-    id: 'ocr', question: '发票 OCR 识别错了，怎么改？',
-    answer: '关联申请单时，用户可单独修正受票方、金额、日期或发票号码。保存成功后才更新原值，查看详情时只读。',
+    id: 'todo', title: '搭建统一待办中心',
+    answer: '针对业务人员需要在多个模块间反复查找待处理任务的问题，将客户、订单、回款、发票、提成等 **8 类待办任务**聚合至统一工作台，支持集中查看与处理，降低任务查找成本。',
   },
   {
-    id: 'export', question: '导出失败，要重新勾选好几页吗？',
-    answer: '我提出只在导出成功后清空勾选，取消或失败时保留，方便重试。与产品经理确认后，我在 9+ 个 CRM 列表中实现了这一规则。',
+    id: 'ocr', title: '完善发票 OCR 纠错流程',
+    answer: '关联申请单时，用户可以逐项修改识别有误的受票方、金额、开票日期或发票号码。修改保存成功后才替换原值，查看详情时只读。',
   },
   {
-    id: 'reminder', question: '审批提醒应该发给谁？',
-    answer: '待审批消息只展示给有权限的审批人。审批结束后，即使提交人没有审批权限，也能收到通过或驳回的通知。',
+    id: 'export', title: '完善批量操作与数据导出机制',
+    answer: '针对业务人员批量处理数据的需求，支持跨页勾选、批量审核与导出。未勾选时导出符合当前筛选条件的全部数据，勾选后仅导出选中项。主动补充导出取消及失败时保留勾选的交互规则，与产品经理确认后落地至 **9+ 个业务列表**。',
   },
   {
-    id: 'invoice', question: '已审核的发票，为什么选不了？',
-    answer: '将勾选和审核条件分开。不同状态的发票可一起选中导出，批量审核时只处理其中待审核的记录。',
+    id: 'checkout', title: '优化订单结算体验',
+    answer: '针对用户进入确认订单页时出现白屏、商品信息滞后的问题，增加加载反馈，待数据就绪后统一展示页面。同时将完整商品信息传递调整为仅传递门店标识，由结算页重新获取最新购物车数据，降低订单信息不一致的风险。',
   },
   {
-    id: 'store', question: '还在搜索，怎么就显示没有门店了？',
-    answer: '我把点餐小程序的门店搜索分成三种状态。请求期间显示“搜索中”，返回后再显示门店列表或“暂无门店”。',
+    id: 'reminder', title: '完善角色权限与消息通知策略',
+    answer: '根据不同角色的业务需求，区分待审批提醒与审批结果通知。待审批消息仅对具备审批权限的人员展示，审批通过或驳回后及时向申请人反馈结果，减少无关消息干扰。',
   },
   {
-    id: 'checkout', question: '结算时，怎么确认哪些券能用？',
-    answer: '结算时重新获取当前门店的购物车，再匹配优惠券。没有可用券时保留入口，显示“暂无优惠券”，不再弹出空列表。',
+    id: 'coupon', title: '优化优惠券选择与使用体验',
+    answer: '梳理优惠券选择、切换及取消的交互逻辑，支持单选切换、再次点击取消使用。无可用优惠券时保留入口并明确提示，避免用户进入空列表。',
   },
 ] as const
 
-const selected = ref(0)
-const singleColumn = matchMedia('(max-width: 720px)')
-
-async function pickNote(index: number, event: Event) {
-  const entry = event.currentTarget as HTMLButtonElement
-  selected.value = index
-  if (!singleColumn.matches) return
-  // 单列中草图从上一个问题下方移走后，当前问题可能被顶栏遮住。先等新布局生效。
-  await nextTick()
-  entry.scrollIntoView({ block: 'start', behavior: 'instant' })
-}
+// 以下是旧版切换草图时的定位说明。现在示例固定在 OCR 条目内，无需脚本滚动。
+// 单列中草图从上一个问题下方移走后，当前问题可能被顶栏遮住。先等新布局生效。
 </script>
 
 <template>
@@ -55,24 +45,22 @@ async function pickNote(index: number, event: Event) {
       <path d="M22 23V12a10 10 0 0 0-20 0v31a7 7 0 0 0 14 0V17a4 4 0 0 0-8 0v22"/>
     </svg>
   </header>
-  <div class="work-notes">
-    <div class="note-list">
-      <button v-for="(note, i) in notes" :key="note.id" type="button" class="note-entry"
-              :aria-pressed="selected === i" aria-controls="work-sketch"
-              @pointerenter="event => { if (!singleColumn.matches && event.pointerType === 'mouse') selected = i }"
-              @focus="pickNote(i, $event)" @click="pickNote(i, $event)">
-        <span class="folio" aria-hidden="true">0{{ i + 1 }}</span>
-        <span>
-          <strong>{{ note.question }}</strong>
-          <span class="answer">{{ note.answer }}</span>
-        </span>
-      </button>
-    </div>
-    <div class="sketch-column" :style="{ '--after-entry': selected + 2 }">
-      <WorkSketch id="work-sketch" :topic="notes[selected].id" :number="selected + 1" :total="notes.length" />
-      <span class="hint">悬停或点击问题，查看交互草图</span>
-    </div>
-  </div>
+  <ol class="work-notes">
+    <li v-for="(note, i) in notes" :key="note.id" class="note-entry" :class="{ 'with-example': note.id === 'ocr' }">
+      <span class="folio" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}｜</span>
+      <div class="note-copy">
+        <h4>{{ note.title }}</h4>
+        <!-- 保留原稿的 **加粗** 标记，只把成对标记内的文字渲染为强调。 -->
+        <p>
+          <template v-for="(part, index) in note.answer.split('**')" :key="index">
+            <strong v-if="index % 2">{{ part }}</strong>
+            <template v-else>{{ part }}</template>
+          </template>
+        </p>
+      </div>
+      <WorkSketch v-if="note.id === 'ocr'" />
+    </li>
+  </ol>
 </template>
 
 <style scoped>
@@ -117,54 +105,23 @@ async function pickNote(index: number, event: Event) {
   padding: 1em 0 1em 1.55em;
   white-space: nowrap;
 }
-.work-notes { display: grid; grid-template-columns: 57% 39%; gap: 4%; align-items: start }
 .note-entry {
   display: grid;
-  grid-template-columns: 2.8em 1fr;
-  width: 100%;
-  color: inherit;
-  text-align: left;
-  padding: .94em 0;
-  border: none;
-  font: inherit;
-  background: transparent;
-  scroll-margin-block: calc(var(--bar) + 14px) 65px;
+  grid-template-columns: 2.8em minmax(0, 1fr);
+  padding: 1.05em 0;
 }
 .note-entry:first-child { padding-top: 0 }
 .note-entry + .note-entry { border-top: 1px dashed #b889495b }
-.note-entry:focus-visible { outline: 1px dashed #a2651a; outline-offset: .22em }
-.note-entry strong {
-  position: relative;
-  isolation: isolate;
-  font-size: 1.25em;
-  line-height: 1.55;
-  letter-spacing: .025em;
+.note-entry.with-example {
+  grid-template-columns: 2.8em minmax(0, 1fr) 48%;
+  padding-block: 1.85em 1.45em;
 }
-.note-entry strong::before {
-  content: '';
-  position: absolute;
-  inset: 53% -.28em -12%;
-  background: #f3b24378;
-  mask: url('/textures/resume/brush.webp') center / 100% 145%;
-  transform: scaleX(0) rotate(-1deg);
-  transform-origin: left;
-  transition: transform .25s ease;
-  z-index: -1;
-}
-.note-entry[aria-pressed="true"] strong::before { transform: scaleX(1) rotate(-1deg) }
-.answer { display: block; line-height: 1.75; font-size: 1.055em; margin-top: .28em; color: #243353; text-wrap: pretty }
-.folio { position: relative; font: italic 1.25em/1.55 Georgia, serif; color: #965919 }
-.note-entry[aria-pressed="true"] .folio::before {
-  content: '✦';
-  position: absolute;
-  left: -1.45em;
-  top: .14em;
-  font: .93em Georgia, serif;
-  color: #c78313;
-}
+.note-copy h4 { font-size: 1.25em; line-height: 1.55; letter-spacing: .025em }
+.note-copy p { line-height: 1.75; font-size: 1.055em; text-wrap: pretty }
+.folio { font: italic 1.25em/1.55 Georgia, serif; color: #965919 }
+
+/* 旧版浮动手记的布局说明，现已改为随 OCR 正文排版。 */
 /* 读到下面几条时示意图仍在视口内，滚出实习区后自然随正文离开。 */
-.sketch-column { position: sticky; top: calc(var(--bar) + 2.5em); margin-top: 1em; min-width: 0 }
-.hint { display: block; text-align: center; margin: 2em 0 0; color: #885522; font-size: .94em; letter-spacing: .045em }
 @media (max-width: 1120px) {
   .work-pass { gap: .9em; padding-inline: 1em }
   .work-pass time { padding-left: 1em; font-size: 1.05em }
@@ -179,15 +136,8 @@ async function pickNote(index: number, event: Event) {
   .clip { right: .75em; width: .98em }
   .work-pass p span { display: none }
   /* 单列时把草图紧跟在选中的问题后，点击上方问题也能就地阅读。 */
-  .work-notes { grid-template-columns: 100%; gap: 0 }
-  .note-list { display: contents }
-  .note-entry { grid-template-columns: 2.25em 1fr }
-  .note-entry strong { font-size: 1.13em }
-  .note-entry[aria-pressed="true"] .folio::before { left: -1em }
-  .sketch-column { grid-row: var(--after-entry); position: static; margin: 1.3em auto 2em; width: min(95%, 325px) }
-  .hint { display: none }
-}
-@media (prefers-reduced-motion: reduce) {
-  .note-entry strong::before { transition: none }
+  .note-entry, .note-entry.with-example { grid-template-columns: 2.25em minmax(0, 1fr); padding-block: 1em }
+  .note-copy h4 { font-size: 1.13em }
+  .note-sketch { grid-column: 1 / -1; justify-self: center; width: min(96%, 380px); margin: 1.5em 0 .5em }
 }
 </style>

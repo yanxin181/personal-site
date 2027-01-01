@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import CastleReplay from './CastleReplay.vue'
-</script>
-
 <template>
   <section class="castle-case" aria-labelledby="castle-details">
     <h4 id="castle-details">藏在游戏里的小心思</h4>
@@ -25,14 +21,26 @@ import CastleReplay from './CastleReplay.vue'
         <p>升级时，除了选择心仪的强化卡，我还加入了<span>命运骰子</span>。掷出 <strong>4、5、6 点</strong>，就能额外获得一张卡牌。</p>
         <p>一边是已经看中的强化，一边是未知的双倍奖励。<br><strong>换作是你，会怎么选？</strong></p>
       </div>
-      <CastleReplay scene="dice" />
+      <img src="/textures/resume/castle/dice.jpg" width="544" height="306"
+           alt="命运骰子掷出 5 点，同时获得散射星辉和精准暴击两张强化卡。">
     </section>
 
     <section class="power">
       <h5><i>03</i>能叠起来，就起飞了！</h5>
       <p>我很喜欢那种肉眼可见的成长感。</p>
       <p>于是，我让强化卡牌可以重复获取、自由叠加。<strong>连击</strong>增加攻击次数，<strong>散射</strong>增加弹道数量。</p>
-      <CastleReplay scene="battle" />
+      <div class="battle">
+        <figure>
+          <img src="/textures/resume/castle/early.jpg" width="608" height="342"
+               alt="公主向靠近城堡的小怪物发射一枚魔法弹。">
+          <figcaption>开局 · 单发攻击</figcaption>
+        </figure>
+        <figure>
+          <img src="/textures/resume/castle/late.jpg" width="608" height="342"
+               alt="强化后的公主向恶龙连续发射多排魔法弹。">
+          <figcaption>强化后 · 火力全开</figcaption>
+        </figure>
+      </div>
       <p>从一开始的单发攻击，到后来的满屏魔法，同样是点击一下，体验却完全不同。</p>
     </section>
   </section>
@@ -73,15 +81,19 @@ import CastleReplay from './CastleReplay.vue'
 .castle-case h5 i { color: #a85f0b; font-family: Georgia, serif; margin-right: .7em }
 .castle-case p { color: #2b3a58; -webkit-text-stroke: 0; line-height: 1.8; text-wrap: pretty }
 .castle-case strong { color: var(--accent) }
-figure { margin: 1.2em auto 0 }
-figure img { display: block; width: 100%; height: auto; border-radius: .5em; mix-blend-mode: multiply }
+img { display: block; width: 100%; height: auto; border-radius: .5em }
+figure { margin: 0; min-width: 0 }
 figcaption {
-  display: grid;
-  grid-template-columns: 30% 40% 30%;
-  align-items: center;
   margin-top: .5em;
   text-align: center;
   font: 1.07em/1.6 KaiTi, STKaiti, var(--serif);
+}
+.tornado figure { margin: 1.2em auto 0 }
+.tornado img { mix-blend-mode: multiply }
+.tornado figcaption {
+  display: grid;
+  grid-template-columns: 30% 40% 30%;
+  align-items: center;
 }
 figcaption span:nth-child(2) { font-size: .94em; text-wrap: balance }
 figcaption span:last-child { color: var(--accent); font-weight: bold }
@@ -94,7 +106,14 @@ figcaption span:last-child { color: var(--accent); font-weight: bold }
 .chance > div { grid-area: 1 / 2 }
 .chance span, .chance strong { white-space: nowrap }
 .chance p + p { margin-top: .45em }
-.power .replay { margin: 1.15em 0 .44em }
+.chance img, .battle img { box-shadow: 0 1px 3px #64422730 }
+.battle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3%;
+  margin: 1.15em 0 1em;
+}
+.battle figcaption { font-size: 1em; color: #344875 }
 @container (width < 650px) {
   .castle-case h4 { gap: .4em; font-size: 1.3em }
   .castle-case h4::before, .castle-case h4::after { width: 1.3em }
@@ -104,7 +123,7 @@ figcaption span:last-child { color: var(--accent); font-weight: bold }
   figcaption { font-size: .9em; text-wrap: balance }
 }
 @container (width < 470px) {
-  figcaption { display: block; line-height: 1.8 }
+  .tornado figcaption { display: block; line-height: 1.8 }
   figcaption span { display: block }
 }
 </style>
