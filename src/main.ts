@@ -32,7 +32,14 @@ async function mountPage() {
     app.innerHTML = '<div class="resume-loading" role="status">正在打开简历…</div>'
   }
   const images = isResume
-    ? Promise.all([loadResumeImage('/textures/resume/paper.webp'), loadResumeImage('/textures/resume/sky.webp')])
+    // These images are visible in the initial viewport; below-the-fold and
+    // interaction-only images can continue loading without holding up the page.
+    ? Promise.all([
+      loadResumeImage('/textures/resume/paper.webp'),
+      loadResumeImage('/textures/resume/sky.webp'),
+      loadResumeImage('/textures/resume/stamp.webp'),
+      loadResumeImage('/textures/resume/brush.webp'),
+    ])
     : null
   const component = isResume
     ? await import('./ResumeApp.vue')
@@ -40,6 +47,10 @@ async function mountPage() {
       ? await import('./JourneyApp.vue') : await import('./App.vue')
   if (images) {
     const [paperLoaded] = await images
+    // Font loading must not keep the page hidden indefinitely on a slow device.
+    if (document.fonts) {
+      await Promise.race([document.fonts.ready, new Promise<void>((resolve) => window.setTimeout(resolve, 5000))])
+    }
     document.documentElement.classList.toggle('resume-paper-fallback', !paperLoaded)
   }
   createApp(component.default).mount('#app')
