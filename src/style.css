@@ -125,3 +125,4 @@
 /* The wider viewfinder needs its own horizontal space beside the guide on
    intermediate viewports. The narrow-screen guide remains above the controls. */
 @media(max-width:1240px) and (min-width:761px){.scene-guide{left:28px;transform:none;max-width:calc(100% - 388px);padding:15px 20px;white-space:normal}.guide-help{font-size:11px;flex-wrap:wrap}}
+.resume-loading{position:fixed;inset:0;display:grid;place-items:center;background:#103794;color:#f4d893;font-size:15px;letter-spacing:.08em}

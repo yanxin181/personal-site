@@ -76,6 +76,8 @@ html:has(.resume-page) {
   border-image: url('/textures/resume/paper.webp') 84 0 fill stretch round;
   transform-origin: top center;
 }
+/* Keep the dark text readable if the paper texture cannot be loaded. */
+.resume-paper-fallback .letter::after { background-color: #f7edcf }
 .letter::before {
   z-index: -2;
   transform: translate(-6.6%, 16px) skew(1.1deg, -4.8deg);
