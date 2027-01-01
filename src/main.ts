@@ -27,11 +27,13 @@ function loadResumeImage(url: string): Promise<boolean> {
 // Keep the heavy Three.js scene out of the reading page's initial bundle.
 async function mountPage() {
   const isResume = location.pathname === '/resume' || location.pathname === '/resume/'
+  const isJourney = location.pathname === '/journey' || location.pathname.startsWith('/journey/')
   let cancelled = false
   const loadingEvents = new AbortController()
-  if (isResume) {
+  if (isResume || isJourney) {
     const app = document.getElementById('app')!
-    app.innerHTML = '<div class="arcade-transition resume-loading"><span class="arcade-transition-spark" aria-hidden="true">✦</span><p role="status">正在打开简历</p><button class="arcade-transition-cancel" aria-label="取消跳转">取消<small>Esc</small></button></div>'
+    const message = isResume ? '正在打开简历' : '正在打开旅途记录'
+    app.innerHTML = `<div class="arcade-transition resume-loading"><span class="arcade-transition-spark" aria-hidden="true">✦</span><p role="status">${message}</p><button class="arcade-transition-cancel" aria-label="取消跳转">取消<small>Esc</small></button></div>`
     const cancel = () => {
       if (cancelled) return
       cancelled = true
@@ -60,10 +62,22 @@ async function mountPage() {
       loadResumeImage('/textures/resume/stamp.webp'),
       loadResumeImage('/textures/resume/brush.webp'),
     ])
-    : null
+    : isJourney
+      ? import('./data/journey').then(({ journeyEntries }) => {
+        const slug = decodeURIComponent(location.pathname.replace(/^\/journey\/?/, '').replace(/\/$/, ''))
+        const entry = journeyEntries.find(item => item.slug === slug)
+        // The index shows the first four records; detail pages need only their
+        // own cover and the first article image that may appear above the fold.
+        const firstArticleImage = entry && new DOMParser().parseFromString(entry.html, 'text/html').querySelector('img')?.getAttribute('src')
+        const urls = slug
+          ? [entry?.cover, firstArticleImage]
+          : ['/textures/journey-station.png', '/textures/journey-xiaomei-leaning.png', '/textures/journal-grain.svg', '/icons/journal-ring.svg', '/icons/journal-postmark.svg', ...journeyEntries.slice(0, 4).map(item => item.cover)]
+        return Promise.all([...new Set(urls.filter((url): url is string => Boolean(url)))].map(loadResumeImage))
+      })
+      : null
   const component = isResume
     ? await import('./ResumeApp.vue')
-    : location.pathname === '/journey' || location.pathname.startsWith('/journey/')
+    : isJourney
       ? await import('./JourneyApp.vue') : await import('./App.vue')
   if (images) {
     const [paperLoaded] = await images
@@ -72,7 +86,7 @@ async function mountPage() {
       await Promise.race([document.fonts.ready, new Promise<void>((resolve) => window.setTimeout(resolve, 5000))])
     }
     if (cancelled) return
-    document.documentElement.classList.toggle('resume-paper-fallback', !paperLoaded)
+    if (isResume) document.documentElement.classList.toggle('resume-paper-fallback', !paperLoaded)
   }
   loadingEvents.abort()
   createApp(component.default).mount('#app')
