@@ -4,6 +4,8 @@ import { resumeProjects as projects } from '../data/resumeProjects'
 import ProjectSteps from './ProjectSteps.vue'
 import ShopkeeperConversation from './ShopkeeperConversation.vue'
 import ShopkeeperCase from './ShopkeeperCase.vue'
+import WenshuConversation from './WenshuConversation.vue'
+import WenshuCase from './WenshuCase.vue'
 
 const dialog = ref<HTMLDialogElement>()
 const sheet = ref<HTMLElement>()
@@ -12,6 +14,7 @@ const reader = ref<HTMLElement>()
 const opened = ref(false)
 const index = ref(0)
 const project = computed(() => projects[index.value])
+const hasScene = computed(() => 'stepDetails' in project.value)
 const following = computed(() => projects[(index.value + 1) % projects.length])
 let opener: HTMLButtonElement
 let closing = false
@@ -22,7 +25,7 @@ let readerResize: ResizeObserver
 function updateReadingHint() {
   const el = reader.value!
   const end = el.scrollHeight - el.clientHeight
-  if (project.value.id !== 'shop' || end <= 1) readingAction.value = null
+  if (!hasScene.value || end <= 1) readingAction.value = null
   else readingAction.value = end - el.scrollTop <= 1 ? 'start' : 'next'
 }
 
@@ -32,7 +35,7 @@ function scrollLetter() {
   const cover = el.querySelector('.scene-cover')
   const startsOnCover = el.scrollTop === 0 && cover && cover.clientHeight <= el.clientHeight
   // 保留一小段已读内容，避免换屏时把正好落在纸边的一行字漏掉。
-  const next = startsOnCover ? el.clientHeight : el.scrollTop + el.clientHeight * .9
+  const next = startsOnCover ? cover.clientHeight : el.scrollTop + el.clientHeight * .9
   el.scrollTo({
     top: readingAction.value === 'start' ? 0 : next,
     behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
@@ -75,7 +78,7 @@ async function openLetter(event: MouseEvent, selected: number) {
   dialog.value!.showModal()
   reader.value!.scrollTop = 0
   updateReadingHint()
-  if (project.value.id === 'shop') reader.value!.focus({ preventScroll: true })
+  if (hasScene.value) reader.value!.focus({ preventScroll: true })
   await unfold(true)
 }
 
@@ -121,17 +124,17 @@ async function turnPage(delta: number) {
   <dialog ref="dialog" class="project-view" aria-labelledby="project-name"
           @click.self="closeLetter" @cancel.prevent="closeLetter"
           @keydown.left.prevent="turnPage(-1)" @keydown.right.prevent="turnPage(1)">
-    <article ref="sheet" class="project-paper" :class="{ 'shop-letter': project.id === 'shop' }">
+    <article ref="sheet" class="project-paper" :class="{ 'scene-letter': hasScene }">
       <button type="button" class="letter-close" aria-label="关闭项目信件" autofocus @click="closeLetter">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3L17 17M3 17L17 3"/></svg>
       </button>
       <div ref="reader" class="letter-reader" tabindex="0" aria-labelledby="project-name" role="region"
            @scroll="updateReadingHint">
         <div v-if="opened" :key="project.id" :class="['letter-content', project.id]">
-          <div :class="{ 'scene-cover': project.id === 'shop' }">
+          <div :class="{ 'scene-cover': hasScene }">
             <header>
               <span class="context">{{ project.context }}</span>
-              <h3 id="project-name" aria-live="polite">{{ project.name }} <em>{{ project.subtitle }}</em></h3>
+              <h3 id="project-name" aria-live="polite">{{ project.name }} <em>{{ 'detailSubtitle' in project ? project.detailSubtitle : project.subtitle }}</em></h3>
               <p>{{ project.description }}</p>
               <div class="seal" aria-hidden="true">
                 <div class="mini-stamp"><div class="stamp-art"></div></div>
@@ -147,18 +150,19 @@ async function turnPage(delta: number) {
             <svg class="star-rule" viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true">
               <path d="M0 18C120 -5 343 44 483 16C350 39 123 -8 0 18M1000 18C880 -5 657 44 517 16C650 39 877 -8 1000 18M500 0Q501 15 516 17Q502 18 500 34Q498 18 484 17Q498 15 500 0"/>
             </svg>
-            <template v-if="project.id === 'shop'">
-              <ShopkeeperConversation :example="project.example" />
-              <ProjectSteps :steps="project.steps" :details="project.stepDetails" />
-            </template>
+            <ShopkeeperConversation v-if="project.id === 'shop'" :example="project.example" />
+            <WenshuConversation v-else-if="project.id === 'chart'" :example="project.example" />
             <template v-else>
               <h4 class="letter-question">{{ project.question.join('') }}</h4>
               <p>{{ project.problem }}</p>
               <p>{{ project.solution }}</p>
-              <ProjectSteps :steps="project.steps" />
             </template>
+            <ProjectSteps :steps="project.steps" :details="'stepDetails' in project ? project.stepDetails : undefined" />
           </div>
           <ShopkeeperCase v-if="project.id === 'shop'" :project="project" />
+          <div v-else-if="project.id === 'chart'" class="wenshu-details">
+            <WenshuCase :project="project" />
+          </div>
           <template v-else>
             <h4 class="review-title">{{ project.reviewTitle }}</h4>
             <p><strong>{{ project.evidence }}</strong>{{ project.review }}</p>
@@ -423,12 +427,29 @@ async function turnPage(delta: number) {
 .project-results span { font-size: .93em }
 .letter-content .review-note { font-size: .82em; text-align: center; color: #725333; text-wrap: balance }
 /* 首屏以信内可读区域为准，给信头和固定的翻页按钮留出实际高度。 */
-.shop-letter { height: 94dvh }
-.shop-letter .letter-reader { flex: 1; container-type: size }
-.shop-letter .letter-actions { flex: none }
+.scene-letter { height: 94dvh }
+.scene-letter .letter-reader { flex: 1; container-type: size }
+.scene-letter .letter-actions { flex: none }
 .scene-cover { display: flex; flex-direction: column; min-height: 100cqh; padding-bottom: 1.05em }
 .scene-cover header, .scene-cover .star-rule { flex: none }
 .letter-content .scene-cover .star-rule { margin-bottom: .35em }
+/* 双图比单张手册图更高，短屏先收紧信头和流程周围的留白，保持坐标轴清晰。 */
+@container (height < 47.8em) and (width > 565px) {
+  .chart .scene-cover { padding-bottom: .45em }
+  .chart .scene-cover header { font-size: .9em }
+  .chart .seal { width: 19% }
+  .chart .scene-cover .star-rule { margin-block: .58em .2em }
+  .chart .scene-cover .project-steps { margin-block: 1em .1em }
+}
+@container (height < 43.5em) and (width > 565px) {
+  .chart .scene-cover { font-size: .92em }
+}
+.wenshu-details {
+  /* 卡片短于阅读区时居中，避免滚到底还露出上方流程的半行文字。 */
+  display: grid;
+  align-content: center;
+  min-height: 100cqh;
+}
 .letter-actions {
   margin: 1.1em 9% 0;
   border-top: 1px dashed #c382338f;

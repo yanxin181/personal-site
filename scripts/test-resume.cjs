@@ -11,9 +11,28 @@ const anchors = ['intro', 'education', 'projects', 'experience']
 async function checkProjects(page, mobile = false) {
   const names = ['智能掌柜', '问数', 'AI 恋爱大师']
   const cards = page.locator('#projects .project-card')
-  const modal = page.getByRole('dialog')
+  // 手册弹出时会有两个原生对话框，始终用项目信件定位外层的阅读位置和翻页按钮。
+  const modal = page.locator('dialog.project-view')
   const reader = modal.locator('.letter-reader')
   const forward = modal.getByRole('button', { name: /下一项/ })
+  const backToStart = modal.getByRole('button', { name: /回到开头/ })
+  const plan = modal.locator('.plan-panel')
+  const checkSample = async (input, model, guide) => {
+    const pair = await plan.locator('.pair i').allTextContents()
+    assert.deepEqual(pair.map(text => text.trim()), [input, model])
+    assert.equal(await plan.locator('.guide-name').innerText(), guide)
+  }
+  const advance = async () => {
+    // 等本次滚动结束再判断是否读完，避免连续点击时打断前一次平滑滚动。
+    const start = await reader.evaluate(el => {
+      window.letterScrolled = false
+      el.addEventListener('scrollend', () => { window.letterScrolled = true }, { once: true })
+      return el.scrollTop
+    })
+    await modal.getByRole('button', { name: /继续阅读/ }).click()
+    await page.waitForFunction(() => window.letterScrolled, null, { timeout: 3500 })
+    assert.ok(await reader.evaluate(el => el.scrollTop) > start)
+  }
   const screenshot = name => page.screenshot({ path: path.join(output, name + '.png') })
   const settled = locator => locator.evaluate(el =>
     Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {}))))
@@ -21,12 +40,23 @@ async function checkProjects(page, mobile = false) {
     await modal.waitFor()
     await settled(modal)
     assert.ok((await modal.locator('h3').innerText()).startsWith(names[i]))
-    assert.match(await modal.innerText(), [/同一组 30 道商品咨询问题/, /116 个自动化用例/, /生成 PDF/][i])
+    assert.match(await modal.innerText(), [/为什么做智能掌柜？/, /从一句提问到分析看板/, /生成 PDF/][i])
     assert.equal(await modal.locator('.shop-case').count(), i === 0 ? 1 : 0)
     assert.equal(await modal.locator('.project-steps li').count(), 4)
     if (i === 0) {
       assert.match(await modal.locator('.reply[aria-hidden=false]').innerText(), /选配件[\s\S]*1 节 AA/)
-      assert.equal(await modal.locator('.samples [aria-pressed=true]').innerText(), 'B3 420')
+      assert.match(await modal.locator('.shop-case').innerText(), /客服[\s\S]*说明书/)
+      assert.match(await reader.innerText(), /迭代成果[\s\S]*同一组 30 道商品咨询问题/)
+      assert.equal(await modal.locator('.reflection').count(), 0)
+      assert.doesNotMatch(await reader.innerText(), /产品思考/)
+      assert.deepEqual(await plan.locator('h5').allTextContents(), ['减少重复追问', '多路检索', '图文结合'])
+      await checkSample('B3 420', 'B3-420', '华为 MateBook B3-420 用户指南')
+    } else if (i === 1) {
+      assert.match(await reader.innerText(), /一句话生成图表，完成数据分析[\s\S]*模拟数据/)
+      assert.doesNotMatch(await reader.innerText(), /为什么做问数|自动化用例|验证与异常处理/)
+      assert.deepEqual(await modal.locator('.summary b').allTextContents(), ['10.47%', '4.13%', '6.34'])
+      assert.equal(await modal.locator('.wenshu-plan .samples figure').count(), 4)
+      assert.match(await modal.locator('.options button[aria-pressed="true"]').innerText(), /最近 10 个交易日/)
     }
     assert.ok(await modal.evaluate(el => el.matches(':modal') && el.contains(document.activeElement)))
     assert.equal(await reader.evaluate(el => el.scrollTop), 0)
@@ -39,6 +69,8 @@ async function checkProjects(page, mobile = false) {
 
   assert.deepEqual(await cards.locator('.stamp-name').allTextContents(), names)
   assert.match(await cards.first().innerText(), /明明说了商品型号，\s*为什么还要再选一次？/)
+  assert.equal(await cards.first().locator('.stamp-label').innerText(), '首次解决率')
+  assert.equal(await cards.first().locator('.stamp-result').innerText(), '23.3% → 60%')
   assert.doesNotMatch(await cards.first().innerText(), /离线/)
   const bounds = await cards.evaluateAll(items => items.map(el => el.getBoundingClientRect().toJSON()))
   assert.ok(bounds.every((r, i) => Math.abs(r.width - bounds[0].width) < 1 && (!i ||
@@ -64,6 +96,9 @@ async function checkProjects(page, mobile = false) {
       assert.match(await modal.locator('.ask-bubble').innerText(), /买这款电脑会送蓝牙鼠标吗？需要准备什么电池？/)
       assert.deepEqual(await modal.locator('.scene-preview img').evaluateAll(images =>
         Promise.all(images.map(async img => { await img.decode(); return img.naturalWidth }))), [1205, 843])
+      await plan.locator('.retrieval-art').evaluate(img => img.decode())
+      assert.deepEqual(await plan.locator('.figure-link img').evaluateAll(images =>
+        Promise.all(images.map(async img => { await img.decode(); return img.naturalWidth }))), [1161, 843])
       const compare = modal.locator('.compare-control')
       const start = await compare.boundingBox()
       await compare.click()
@@ -91,29 +126,80 @@ async function checkProjects(page, mobile = false) {
         assert.equal(await tip.count(), 0)
         assert.ok(await modal.isVisible())
       }
-      assert.match(await modal.locator('.reflection').innerText(), /决策成本/)
-      await modal.getByRole('button', { name: /继续阅读/ }).click()
-      await page.waitForFunction(() => document.querySelector('.letter-reader').scrollTop > 20)
+      // 桌面端读到成果前保留初始数值，减少动态效果时直接呈现最终结果。
+      const results = modal.locator('.project-results')
+      assert.deepEqual(await results.locator('b').allTextContents(),
+        mobile ? ['100%', '0', '60%'] : ['46.7%', '16', '23.3%'])
+      await advance()
+      if (!mobile) {
+        // 首段按内容收拢后，继续阅读不能直接跳过方案的开头。
+        assert.ok(await modal.locator('.shop-solution > h4').evaluate(el => {
+          const box = el.getBoundingClientRect()
+          const parent = el.closest('.letter-reader').getBoundingClientRect()
+          return box.top >= parent.top && box.bottom <= parent.bottom
+        }))
+        assert.ok(await plan.evaluate(el => {
+          const box = el.getBoundingClientRect()
+          const parent = el.closest('.letter-reader').getBoundingClientRect()
+          return box.top < parent.bottom && box.bottom > parent.top
+        }))
+        await screenshot('shop-plan')
+      }
+      // 单列和多列布局的阅读次数不同，均应能读完最后一张卡片再回到信头。
+      for (let i = 0; i < 6 && !(await backToStart.isVisible()); i++) await advance()
+      assert.ok(await backToStart.isVisible())
+      assert.ok(await results.evaluate(el => {
+        const box = el.getBoundingClientRect()
+        const parent = el.closest('.letter-reader').getBoundingClientRect()
+        return box.bottom > parent.top && box.bottom <= parent.bottom + 1
+      }))
       await page.waitForFunction(() => document.querySelector('.project-results b').textContent === '100%')
-      if (!mobile) assert.match(await modal.locator('.read-more').innerText(), /回到开头/)
-      assert.deepEqual(await modal.locator('.project-results strong').evaluateAll(nodes =>
+      assert.deepEqual(await results.locator('strong').evaluateAll(nodes =>
         nodes.map(el => el.textContent.replace(/\s/g, ''))), ['46.7%→100%', '16→0', '23.3%→60%'])
+      const nextExample = plan.locator('.sample-panel button')
+      assert.equal(await nextExample.innerText(), '换个例子')
       for (const [input, model, guide] of [
         ['海豚 CS407', 'CS407', '联想海豚用户手册'],
         ['CM-408', 'CM408', '联想鲸鱼系列用户手册'],
-        ['407', '信息不足', '407 前面的字母是什么？'],
+        ['407', '待确认', '请问 407 前面的字母是什么？'],
         ['B3 420', 'B3-420', '华为 MateBook B3-420 用户指南'],
       ]) {
-        await modal.getByRole('button', { name: input, exact: true }).click()
-        assert.deepEqual(await modal.locator('.route b').allTextContents(), [input, model, guide])
+        await nextExample.click()
+        await checkSample(input, model, guide)
       }
       await settled(modal)
+      const guide = page.locator('dialog.guide-view')
+      for (const selector of ['.open-guide', '.figure-link']) {
+        const opener = plan.locator(selector)
+        await opener.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        const beforeGuide = await reader.evaluate(el => el.scrollTop)
+        await opener.click()
+        await guide.waitFor()
+        assert.ok(await guide.evaluate(el => el.matches(':modal') && el.contains(document.activeElement)))
+        const sheet = guide.locator('.manual-sheet')
+        const image = sheet.locator('img')
+        await image.evaluate(img => img.decode())
+        const size = await image.boundingBox()
+        await sheet.click()
+        await guide.locator('.manual-sheet.zoom').waitFor()
+        if (!mobile) assert.ok((await image.boundingBox()).width > size.width)
+        // 手册里的方向键和首次 Escape 都不能让外层信件翻页或关闭。
+        await page.keyboard.press('ArrowLeft')
+        assert.ok(await guide.isVisible())
+        await page.keyboard.press('ArrowRight')
+        assert.ok(await guide.isVisible())
+        if (selector === '.open-guide') await page.keyboard.press('Escape')
+        else await page.mouse.click(2, 2)
+        await guide.waitFor({ state: 'hidden' })
+        assert.ok(await modal.evaluate(el => el.matches(':modal')))
+        assert.ok(await opener.evaluate(el => document.activeElement === el))
+        assert.equal(await reader.evaluate(el => el.scrollTop), beforeGuide)
+      }
       // 滚动正文再切换，既要回到新信开头，也要让底层长页面和触发卡片留在原处。
       const viewport = page.viewportSize()
       if (mobile) await page.setViewportSize({ ...viewport, height: 568 })
       await reader.evaluate(el => { el.scrollTop = el.scrollHeight })
       if (mobile) assert.ok(await reader.evaluate(el => el.scrollTop > 0))
-      const backToStart = modal.getByRole('button', { name: /回到开头/ })
       await backToStart.waitFor()
       await screenshot(mobile ? 'mobile-shop-result' : 'shop-result')
       await backToStart.click()
@@ -131,14 +217,68 @@ async function checkProjects(page, mobile = false) {
       await page.keyboard.press('ArrowRight')
       await verify(1)
       await modal.getByRole('button', { name: /返回项目作品/ }).click()
-    } else if (i === 1) await page.keyboard.press('Escape')
-    else await modal.getByRole('button', { name: '关闭项目信件' }).click()
+    } else if (i === 1) {
+      await reader.locator('.owl img').evaluate(img => img.decode())
+      const follow = modal.locator('.exchange .follow')
+      const answer = modal.locator('#wenshu-answer')
+      const plot = modal.locator('#wenshu-result')
+      const options = modal.locator('.options button')
+      const lineData = parent => parent.locator('polyline').evaluateAll(lines =>
+        lines.map(line => Array.from(line.points, p => p.y)))
+      const initial = await lineData(answer)
+      assert.deepEqual(initial.map(points => points.length), [30, 30])
+      assert.equal(await answer.locator('rect').count(), 60)
+      await follow.click()
+      await settled(modal)
+      const updated = await lineData(answer)
+      assert.deepEqual(updated.map(points => points.length), [10, 10])
+      assert.equal(await answer.locator('rect').count(), 20)
+      // 时间缩短后用新首日重新归一化，两家公司仍应从同一基准起步。
+      assert.equal(updated[0][0], updated[1][0])
+      assert.deepEqual(await answer.locator('.summary b').allTextContents(), ['4.08%', '0.32%', '4.40'])
+      await follow.click()
+      assert.deepEqual(await lineData(answer), initial)
+      await advance()
+      assert.deepEqual(await plot.locator('b').allTextContents(), ['+4.08%', '−0.32%'])
+      await options.nth(1).click()
+      assert.equal(await plot.locator('rect').count(), 20)
+      assert.equal(await plot.locator('polyline').count(), 0)
+      const daily = ['+1.58%', '+2.75%']
+      assert.deepEqual(await plot.locator('b').allTextContents(), daily)
+      await options.nth(2).click()
+      assert.deepEqual((await lineData(plot)).map(points => points.length), [10, 10])
+      assert.equal(await plot.locator('rect').count(), 0)
+      assert.deepEqual(await plot.locator('b').allTextContents(), daily)
+      assert.deepEqual(await lineData(answer), initial)
+      await page.keyboard.press('Escape')
+      await modal.waitFor({ state: 'hidden' })
+      await card.press('Enter')
+      await verify(1)
+      await page.keyboard.press('Escape')
+    } else await modal.getByRole('button', { name: '关闭项目信件' }).click()
     await modal.waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => scrollY), original)
     assert.ok(await card.evaluate(el => document.activeElement === el))
   }
   await cards.first().click()
   await verify(0)
+  if (!mobile) {
+    // 两种桌面高度下字号相同，增加的可读空间应露出后文，不能撑开对话和方案卡片。
+    const original = page.viewportSize()
+    const measureContent = async height => {
+      await page.setViewportSize({ width: 1920, height })
+      // 首屏独占信纸的阅读区，额外高度留给对话四周，翻到方案后再用于展示后文。
+      const visible = await reader.boundingBox()
+      const flow = await reader.locator('.project-steps').boundingBox()
+      const heading = await reader.locator('.shop-solution > h4').boundingBox()
+      assert.ok(flow.y + flow.height <= visible.y + visible.height)
+      assert.ok(heading.y >= visible.y + visible.height)
+      return reader.locator('.dialogue, .plan-panel').evaluateAll(items => items.map(el => el.offsetHeight))
+    }
+    const initial = await measureContent(1080)
+    assert.deepEqual(await measureContent(1200), initial)
+    await page.setViewportSize(original)
+  }
   await page.mouse.click(2, 2)
   await modal.waitFor({ state: 'hidden' })
   console.log('Passed project cards, letters, switching, dismissal and scroll restoration', page.viewportSize())

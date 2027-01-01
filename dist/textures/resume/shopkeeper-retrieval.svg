@@ -1,0 +1,51 @@
+<!-- 左边分别是语义向量、假想文档和实体关系，右边表示从候选资料中找到相关段落。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="268" height="156" viewBox="0 0 268 156" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <defs>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fdfdfb"/><stop offset="1" stop-color="#e5edf9"/>
+    </linearGradient>
+    <linearGradient id="binding">
+      <stop stop-color="#f7f9ff"/><stop offset=".5" stop-color="#dce4fa"/><stop offset="1" stop-color="#fffef9"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#425c95" stroke-width="1.45" fill="#f2f5fe">
+    <g transform="translate(32 12) rotate(-9 25 16)">
+      <path d="M1 3L49 2L50 34L1 35Z" stroke="none" fill="#e0e5f6"/>
+      <path d="M0 0Q24 1 46 0L47 31Q23 30 0 31Z" fill="#fff"/>
+      <path d="M8 15v3m5-9v14m5-11v8m5-14v20m5-15v10m5-13v15m5-9v4" stroke-width="2.35" stroke="#8ca2ce"/>
+      <path d="M18 12v8m5-14v20m5-15v10" stroke="#e1a444" stroke-width="2.4"/>
+    </g>
+    <g transform="translate(15 61) rotate(3 24 16)">
+      <path d="M-2 3L49 2L49 36L-2 35Z" stroke="none" fill="#ece3d1"/>
+      <path d="M0 0L48 0L49 31L0 32Z" fill="#fffdf8"/>
+      <path d="M9 8h16" stroke="#dda34e" stroke-width="2.6"/>
+      <path d="M9 16h30M9 22l24 .3" stroke="#96a8c8" stroke-width="2.1"/>
+    </g>
+    <g transform="translate(37 110) rotate(8 25 16)">
+      <path d="M0 1L49 0L51 34L2 35Z" stroke="none" fill="#dfe5f7"/>
+      <path d="M0 0L47 0L47 30Q22 31 0 30Z" fill="#fff"/>
+      <path d="M10 18L21 8L29 21L38 11M10 18L29 21" stroke="#93a6cb"/>
+      <g stroke="#657fad" fill="#e5edfc">
+        <circle cx="10" cy="18" r="3"/><circle cx="21" cy="8" r="3"/><circle cx="38" cy="11" r="3"/>
+        <circle cx="29" cy="21" r="3.6" fill="#f9e0ad" stroke="#b58237"/>
+      </g>
+    </g>
+  </g>
+  <g stroke="#6076a2" stroke-width="1.35">
+    <path d="M93 27Q113 29 133 50M125 48L134 51L132 42M76 77Q107 75 127 76M120 71L128 76L121 81M96 127Q119 119 135 102M134 111L136 101L126 104"/>
+  </g>
+  <g stroke="#25437e" stroke-width="1.7">
+    <path d="M210 102L219 107L215 114L205 109Z" fill="#f9deaa"/>
+    <path d="M221 106Q235 117 248 130Q252 136 246 140Q242 142 237 138L211 115Z" fill="#becdef"/>
+    <path d="M221 110L245 132" stroke="#f3f6ff"/>
+    <circle cx="180" cy="74" r="44" fill="#cad6ef"/>
+    <circle cx="180" cy="74" r="39.5" fill="url(#lens)" stroke-width="1.25"/>
+    <path d="M151 55Q157 45 169 42" stroke="#fff" stroke-width="3"/>
+    <path d="M154 60Q166 57 180 64Q195 57 207 60L207 91Q193 88 180 95Q167 89 154 91Z" fill="#98acd4"/>
+    <path d="M156 56Q171 54 180 61Q192 54 204 56V87Q191 85 180 92Q167 85 156 87Z" fill="url(#binding)" stroke-width="1.35"/>
+    <path d="M180 61V91" stroke-width="1.15"/>
+    <path d="M162 64l12 2m-12 4 12 2m-12 4 8 1m16-11 13-2m-13 14 11-2" stroke="#a6b6d0" stroke-width="1.9"/>
+    <path d="M186 72l13-2" stroke="#e8ad46" stroke-width="3.2"/>
+  </g>
+  <path d="M214 28l7-13m1 21 12-8m-7 16 8-1" stroke="#d89a38" stroke-width="2.3"/>
+</svg>
