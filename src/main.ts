@@ -27,9 +27,29 @@ function loadResumeImage(url: string): Promise<boolean> {
 // Keep the heavy Three.js scene out of the reading page's initial bundle.
 async function mountPage() {
   const isResume = location.pathname === '/resume' || location.pathname === '/resume/'
+  let cancelled = false
+  const loadingEvents = new AbortController()
   if (isResume) {
     const app = document.getElementById('app')!
-    app.innerHTML = '<div class="resume-loading" role="status">正在打开简历…</div>'
+    app.innerHTML = '<div class="arcade-transition resume-loading"><span class="arcade-transition-spark" aria-hidden="true">✦</span><p role="status">正在打开简历</p><button class="arcade-transition-cancel" aria-label="取消跳转">取消<small>Esc</small></button></div>'
+    const cancel = () => {
+      if (cancelled) return
+      cancelled = true
+      loadingEvents.abort()
+      // Only return through browser history when this navigation came from our
+      // site; a directly opened resume should return to the station instead.
+      const fromSite = document.referrer && new URL(document.referrer).origin === location.origin
+      if (fromSite && history.length > 1) history.back()
+      else location.replace('/')
+    }
+    app.querySelector('button')!.addEventListener('click', cancel, { signal: loadingEvents.signal })
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); cancel() }
+    }, { signal: loadingEvents.signal })
+    // A cancelled page restored from the back-forward cache must be usable.
+    window.addEventListener('pageshow', (event) => {
+      if (cancelled && event.persisted) location.reload()
+    })
   }
   const images = isResume
     // These images are visible in the initial viewport; below-the-fold and
@@ -51,8 +71,10 @@ async function mountPage() {
     if (document.fonts) {
       await Promise.race([document.fonts.ready, new Promise<void>((resolve) => window.setTimeout(resolve, 5000))])
     }
+    if (cancelled) return
     document.documentElement.classList.toggle('resume-paper-fallback', !paperLoaded)
   }
+  loadingEvents.abort()
   createApp(component.default).mount('#app')
 }
 void mountPage()
