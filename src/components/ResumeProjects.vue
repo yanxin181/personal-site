@@ -6,6 +6,8 @@ import ShopkeeperConversation from './ShopkeeperConversation.vue'
 import ShopkeeperCase from './ShopkeeperCase.vue'
 import WenshuConversation from './WenshuConversation.vue'
 import WenshuCase from './WenshuCase.vue'
+import CastleIntro from './CastleIntro.vue'
+import CastleCase from './CastleCase.vue'
 
 const dialog = ref<HTMLDialogElement>()
 const sheet = ref<HTMLElement>()
@@ -14,7 +16,6 @@ const reader = ref<HTMLElement>()
 const opened = ref(false)
 const index = ref(0)
 const project = computed(() => projects[index.value])
-const hasScene = computed(() => 'stepDetails' in project.value)
 const following = computed(() => projects[(index.value + 1) % projects.length])
 let opener: HTMLButtonElement
 let closing = false
@@ -25,7 +26,7 @@ let readerResize: ResizeObserver
 function updateReadingHint() {
   const el = reader.value!
   const end = el.scrollHeight - el.clientHeight
-  if (!hasScene.value || end <= 1) readingAction.value = null
+  if (end <= 1) readingAction.value = null
   else readingAction.value = end - el.scrollTop <= 1 ? 'start' : 'next'
 }
 
@@ -78,7 +79,7 @@ async function openLetter(event: MouseEvent, selected: number) {
   dialog.value!.showModal()
   reader.value!.scrollTop = 0
   updateReadingHint()
-  if (hasScene.value) reader.value!.focus({ preventScroll: true })
+  reader.value!.focus({ preventScroll: true })
   await unfold(true)
 }
 
@@ -124,14 +125,14 @@ async function turnPage(delta: number) {
   <dialog ref="dialog" class="project-view" aria-labelledby="project-name"
           @click.self="closeLetter" @cancel.prevent="closeLetter"
           @keydown.left.prevent="turnPage(-1)" @keydown.right.prevent="turnPage(1)">
-    <article ref="sheet" class="project-paper" :class="{ 'scene-letter': hasScene }">
+    <article ref="sheet" class="project-paper scene-letter">
       <button type="button" class="letter-close" aria-label="关闭项目信件" autofocus @click="closeLetter">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3L17 17M3 17L17 3"/></svg>
       </button>
       <div ref="reader" class="letter-reader" tabindex="0" aria-labelledby="project-name" role="region"
            @scroll="updateReadingHint">
         <div v-if="opened" :key="project.id" :class="['letter-content', project.id]">
-          <div :class="{ 'scene-cover': hasScene }">
+          <div class="scene-cover">
             <header>
               <span class="context">{{ project.context }}</span>
               <h3 id="project-name" aria-live="polite">{{ project.name }} <em>{{ 'detailSubtitle' in project ? project.detailSubtitle : project.subtitle }}</em></h3>
@@ -152,30 +153,14 @@ async function turnPage(delta: number) {
             </svg>
             <ShopkeeperConversation v-if="project.id === 'shop'" :example="project.example" />
             <WenshuConversation v-else-if="project.id === 'chart'" :example="project.example" />
-            <template v-else>
-              <h4 class="letter-question">{{ project.question.join('') }}</h4>
-              <p>{{ project.problem }}</p>
-              <p>{{ project.solution }}</p>
-            </template>
-            <ProjectSteps :steps="project.steps" :details="'stepDetails' in project ? project.stepDetails : undefined" />
+            <CastleIntro v-else :question="project.question.join('')" />
+            <ProjectSteps v-if="'steps' in project" :steps="project.steps" :details="project.stepDetails" />
           </div>
           <ShopkeeperCase v-if="project.id === 'shop'" :project="project" />
           <div v-else-if="project.id === 'chart'" class="wenshu-details">
             <WenshuCase :project="project" />
           </div>
-          <template v-else>
-            <h4 class="review-title">{{ project.reviewTitle }}</h4>
-            <p><strong>{{ project.evidence }}</strong>{{ project.review }}</p>
-            <div class="project-results">
-              <div v-for="result in project.results" :key="result.label">
-                <strong>
-                  <template v-if="'before' in result">{{ result.before }} <i>→</i> </template>{{ result.value }}
-                </strong>
-                <span>{{ result.label }}</span>
-              </div>
-            </div>
-            <p class="review-note">{{ project.note }}</p>
-          </template>
+          <CastleCase v-else />
         </div>
       </div>
       <footer class="letter-actions">
@@ -201,9 +186,10 @@ async function turnPage(delta: number) {
 }
 .shop { --accent: #aa5519; --tint: #fff0d9; --left-edge: 25.112% }
 .chart { --accent: #385ca6; --tint: #ebf0ff; --left-edge: 47.683% }
-.love { --accent: #b34860; --tint: #ffeae7; --left-edge: 70.179% }
+.castle { --accent: #a73853; --tint: #ffeae7 }
 .project-card {
   position: relative;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -244,15 +230,17 @@ async function turnPage(delta: number) {
   background: url('/textures/resume/project-postage-cards.png') var(--left-edge) 26.2% / 639.516% auto no-repeat;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
 }
+.castle .stamp-art { background: url('/textures/resume/castle/stamp.webp') center / cover no-repeat }
 .stamp-heading { margin-top: .87em; font-size: 1.68em; letter-spacing: .03em }
-.stamp-sub { margin-top: .24em; color: var(--accent); font-size: .91em; letter-spacing: .05em }
+.stamp-sub { margin-top: .24em; color: var(--accent); font-size: .91em; letter-spacing: .05em; white-space: nowrap }
 .stamp-heading em { margin-left: .45em; font-size: .55em; letter-spacing: 0; color: var(--accent) }
-.project-card.shop { container-type: inline-size }
-.shop .stamp-sub { letter-spacing: 0 }
 /* 信纸在不同断点的宽度不连续，按邮票内宽收紧长副标题，让三张卡的问句保持对齐。 */
+@container (max-width: 186px) {
+  .stamp-sub { letter-spacing: 0 }
+}
 @container (max-width: 175px) {
   .stamp-heading em { font-size: .5em; margin-left: .32em }
-  .shop .stamp-sub { letter-spacing: -.075em; white-space: nowrap }
+  .stamp-sub { letter-spacing: -.075em }
 }
 .stamp-question {
   position: relative;
@@ -262,7 +250,7 @@ async function turnPage(delta: number) {
   line-height: 1.8;
   letter-spacing: .025em;
 }
-.stamp-question::before, .stamp-question::after, .letter-question::before, .letter-question::after {
+.stamp-question::before, .stamp-question::after {
   font: bold 2.1em/.8 Georgia, serif;
   color: var(--accent);
   opacity: .58;
@@ -274,7 +262,6 @@ async function turnPage(delta: number) {
 .stamp-rule::before, .stamp-rule::after { content: ''; flex: 1; border-top: 1px dashed; opacity: .45 }
 .stamp-label { font-size: .92em }
 .stamp-result { font-size: 1.36em; margin: .24em 0 2.1rem; color: var(--accent) }
-.chart .stamp-result { font-size: 1.11em; line-height: 1.84 }
 .read-link { font-size: 1em; margin-top: auto; letter-spacing: .07em; position: relative }
 .read-link span { margin-left: .25em }
 .read-link::after, .letter-content em::after {
@@ -394,7 +381,7 @@ async function turnPage(delta: number) {
   position: relative;
   letter-spacing: .025em;
 }
-.letter-content.shop em { font-size: .72em; font-style: italic }
+.letter-content:is(.shop, .castle) em { font-size: .72em; font-style: italic }
 .letter-content em::after { background: #f2b051 }
 .letter-content header p { font-size: 1.1em; color: var(--ink); letter-spacing: .03em }
 .seal { position: absolute; right: 3.6%; width: 21.5%; top: -.16em }
@@ -408,24 +395,7 @@ async function turnPage(delta: number) {
 .seal svg { position: absolute; left: -47%; bottom: 0; width: 76%; color: #323e84ab }
 .letter-content .star-rule { margin: 1.28em -2% .85em }
 .letter-content h4 { font-size: 1.34em; line-height: 1.65; margin-bottom: .3em }
-.letter-question::before, .letter-question::after {
-  position: static;
-  font-size: 1.85em;
-  vertical-align: -.2em;
-  color: var(--gold);
-  opacity: 1;
-}
-.letter-question::before { content: '“'; margin-right: .25em }
-.letter-question::after { content: '”'; margin-left: .3em }
 .letter-content p { line-height: 1.85; text-wrap: pretty }
-.review-title::before { content: '✦'; margin-right: .52em; color: var(--gold) }
-.letter-content p strong { margin-right: .18em }
-.project-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; margin: 1.55em 0 1em }
-.project-results div + div { border-left: 1px solid #d4a36099 }
-.project-results strong { display: block; font-size: 1.28em; line-height: 1.5; margin-bottom: .27em; color: #102d71 }
-.project-results i { margin-right: .25em; color: #b66918; font-style: normal }
-.project-results span { font-size: .93em }
-.letter-content .review-note { font-size: .82em; text-align: center; color: #725333; text-wrap: balance }
 /* 首屏以信内可读区域为准，给信头和固定的翻页按钮留出实际高度。 */
 .scene-letter { height: 94dvh }
 .scene-letter .letter-reader { flex: 1; container-type: size }
@@ -484,7 +454,6 @@ async function turnPage(delta: number) {
   .letter-content h3 { font-size: 2.15em }
   .letter-content header { min-height: 0 }
   .seal { right: 7%; top: .8em }
-  .letter-content .review-note { font-size: .91em }
 }
 @media (max-width: 580px) {
   .project-paper { padding-block: 3.7em 1.9em }
@@ -498,12 +467,6 @@ async function turnPage(delta: number) {
   .letter-content .star-rule { margin-block: .6em; height: 1em }
   .letter-content h4 { font-size: 1.16em; text-wrap: balance; margin-bottom: .18em }
   .letter-content p { line-height: 1.7 }
-  .letter-question::before, .letter-question::after { font-size: 1.42em; margin: 0 }
-  .project-results { grid-template-columns: 1fr; gap: .28em; padding-inline: .4em; margin-block: .9em .6em }
-  .project-results div { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between }
-  .project-results div + div { border: none }
-  .project-results strong { font-size: 1.12em; margin: 0 }
-  .letter-content .review-note { text-align: left }
   .letter-actions { grid-template-columns: auto 1fr; font-size: .95em; padding-top: .6em; margin-top: .6em }
   .letter-actions span { grid-row: 1; grid-column: span 2; text-align: center }
   .letter-actions b { margin-inline: .15em; white-space: nowrap }

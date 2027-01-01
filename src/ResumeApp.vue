@@ -54,7 +54,7 @@ function syncSection() {
 onMounted(() => {
   document.title = '许佳彤 · AI 产品经理简历 | 花间站台'
   document.querySelector('meta[name="description"]')?.setAttribute('content',
-    '许佳彤的 AI 产品经理简历，包含智能掌柜 Shopkeeper、问数、AI 恋爱大师的产品方案与评测，以及教育和实习经历。')
+    '许佳彤的 AI 产品经理简历，介绍智能掌柜 Shopkeeper 的图文问答、问数的数据分析与魔法城堡的玩法设计，以及教育和实习经历。')
   // 旧书签也落在合并后的项目章节，不在浏览历史中多留一次跳转。
   if (location.hash === '#other-projects') history.replaceState(history.state, '', '#projects')
   // 页面组件按需加载，浏览器首次处理带锚点的网址时正文可能还没挂载。

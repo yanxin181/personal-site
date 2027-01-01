@@ -52,10 +52,9 @@ export const resumeProjects = [
   {
     id: 'chart',
     name: '问数',
-    subtitle: '股票分析看板',
-    detailSubtitle: 'AI 数据分析助手',
-    question: ['刚才那张图，', '能换个指标吗？'],
-    highlight: ['关键行为验证', '116 个自动化用例'],
+    subtitle: 'AI 数据分析助手',
+    question: ['最近 30 个交易日，', 'A 和 B 哪家涨得更多？'],
+    highlight: ['一句话提问', '自动生成对比图表'],
     context: '自然语言交互 · 数据可视化',
     description: '一句话生成图表，完成数据分析',
     steps: [['ask', '理解需求'], ['check', '计算指标'], ['chart', '生成图表'], ['file', '提炼结论']],
@@ -76,6 +75,20 @@ export const resumeProjects = [
       follow: '保留已有分析条件，通过自然语言修改时间范围、指标或图表类型，无需重新描述完整需求。',
     },
   },
+  {
+    id: 'castle',
+    name: '魔法城堡',
+    subtitle: '魔法守城小游戏',
+    detailSubtitle: 'Magic Castle',
+    question: ['谁说公主一定要', '等骑士来救？'],
+    highlight: ['创意玩法', '抽卡 × 掷骰子'],
+    context: '试玩广告 · 玩法设计',
+    description: '一款可以亲自体验的魔法守城小游戏',
+  },
+] as const
+
+// 保留旧项目及其验证记录，不放入简历的邮票和信件翻页顺序。
+export const archivedProjects = [
   {
     id: 'love',
     name: 'AI 恋爱大师',

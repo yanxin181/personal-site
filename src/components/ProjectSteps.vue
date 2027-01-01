@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { resumeProjects } from '../data/resumeProjects'
 
 defineProps<{
-  steps: typeof resumeProjects[number]['steps']
+  steps: readonly (readonly [keyof typeof icons, string])[]
   details?: Partial<Record<keyof typeof icons, string>>
 }>()
 

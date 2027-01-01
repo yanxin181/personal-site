@@ -9,7 +9,7 @@ const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const anchors = ['intro', 'education', 'projects', 'experience']
 
 async function checkProjects(page, mobile = false) {
-  const names = ['智能掌柜', '问数', 'AI 恋爱大师']
+  const names = ['智能掌柜', '问数', '魔法城堡']
   const cards = page.locator('#projects .project-card')
   // 手册弹出时会有两个原生对话框，始终用项目信件定位外层的阅读位置和翻页按钮。
   const modal = page.locator('dialog.project-view')
@@ -40,9 +40,9 @@ async function checkProjects(page, mobile = false) {
     await modal.waitFor()
     await settled(modal)
     assert.ok((await modal.locator('h3').innerText()).startsWith(names[i]))
-    assert.match(await modal.innerText(), [/为什么做智能掌柜？/, /从一句提问到分析看板/, /生成 PDF/][i])
+    assert.match(await modal.innerText(), [/为什么做智能掌柜？/, /从一句提问到分析看板/, /藏在游戏里的小心思/][i])
     assert.equal(await modal.locator('.shop-case').count(), i === 0 ? 1 : 0)
-    assert.equal(await modal.locator('.project-steps li').count(), 4)
+    assert.equal(await modal.locator('.project-steps li').count(), i === 2 ? 0 : 4)
     if (i === 0) {
       assert.match(await modal.locator('.reply[aria-hidden=false]').innerText(), /选配件[\s\S]*1 节 AA/)
       assert.match(await modal.locator('.shop-case').innerText(), /客服[\s\S]*说明书/)
@@ -57,6 +57,15 @@ async function checkProjects(page, mobile = false) {
       assert.deepEqual(await modal.locator('.summary b').allTextContents(), ['10.47%', '4.13%', '6.34'])
       assert.equal(await modal.locator('.wenshu-plan .samples figure').count(), 4)
       assert.match(await modal.locator('.options button[aria-pressed="true"]').innerText(), /最近 10 个交易日/)
+    } else {
+      assert.match(await reader.innerText(), /谁说公主一定要等骑士来救？[\s\S]*这一次，就由我来守护这一切吧！/)
+      assert.doesNotMatch(await reader.innerText(), /约会|火焰沼泽|骑士小猫/)
+      const trial = modal.getByRole('link', { name: '立即试玩' })
+      assert.equal(await trial.getAttribute('href'), await page.locator('.primary-nav a', { hasText: '玩游戏' }).getAttribute('href'))
+      assert.equal(await trial.getAttribute('target'), '_blank')
+      assert.equal(await reader.locator('.castle-case h5').count(), 3)
+      assert.equal(await reader.locator('video').count(), 4)
+      assert.ok(await reader.locator('video').evaluateAll(videos => videos.every(v => v.muted && v.paused)))
     }
     assert.ok(await modal.evaluate(el => el.matches(':modal') && el.contains(document.activeElement)))
     assert.equal(await reader.evaluate(el => el.scrollTop), 0)
@@ -255,7 +264,28 @@ async function checkProjects(page, mobile = false) {
       await card.press('Enter')
       await verify(1)
       await page.keyboard.press('Escape')
-    } else await modal.getByRole('button', { name: '关闭项目信件' }).click()
+    } else {
+      await reader.locator('.tornado img').evaluate(img => img.decode())
+      // 同一个按钮同时控制两段战斗实录，不能只更新文字、让其中一段停在封面。
+      const checkClip = async scene => {
+        const replay = modal.locator('.replay.' + scene)
+        await replay.click()
+        await page.waitForFunction(selector => [...document.querySelectorAll(selector)]
+          .every(v => !v.paused && v.currentTime > 0), '.replay.' + scene + ' video', { timeout: 5000 })
+        await replay.click()
+        assert.ok(await replay.locator('video').evaluateAll(videos => videos.every(v => v.paused)))
+      }
+      await checkClip('intro')
+      await advance()
+      if (!mobile) await screenshot('castle-comic')
+      await checkClip('dice')
+      await checkClip('battle')
+      await reader.evaluate(el => { el.scrollTop = el.scrollHeight })
+      await backToStart.waitFor()
+      if (!mobile) await screenshot('castle-battle')
+      await modal.getByRole('button', { name: '关闭项目信件' }).click()
+      await reader.locator('video').first().waitFor({ state: 'detached' })
+    }
     await modal.waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => scrollY), original)
     assert.ok(await card.evaluate(el => document.activeElement === el))
