@@ -1,0 +1,9 @@
+{
+  "name": "personal-site",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist",
+    // Direct visits to Vue routes must load the app entry point.
+    "not_found_handling": "single-page-application"
+  }
+}
